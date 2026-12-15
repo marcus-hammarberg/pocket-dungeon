@@ -2,9 +2,21 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Status
+## Commands
 
-Pre-code. The only file is `docs/decisions.md`, the source of truth for vision, scope, stack, architecture and milestones. Read it before starting work, and update this file with real build/test/run commands once milestone 1 (walking skeleton) creates the project.
+- `npm run dev`: dev server with hot reload
+- `npm test`: all tests once (Vitest); `npm run test:watch` to watch
+- `npx vitest run src/sim/world.test.ts -t "kills the monster"`: one file / one test by name
+- `npm run build`: type-check (`tsc`) then production build to `dist/` (relative base, any static host)
+
+## Layout
+
+- `src/sim/`: headless simulation. `step(world, commands)` advances one 60 Hz tick. `src/sim/boundary.test.ts` fails the build if sim code imports PixiJS, touches the DOM, or uses the clock or `Math.random`.
+- `src/render/`: PixiJS, reads `World` only. Sim units are tiles; the renderer scales by 32 px.
+- `src/main.ts`: pointer → `Command`, fixed-timestep accumulator on the Pixi ticker.
+- `src/content/`: room layout and unit stats as JSON. Tests use their own stats in `src/sim/test-fixtures.ts`, so balancing never breaks tests.
+
+Milestone 1 (walking skeleton) is done. Movement is straight-line with wall sliding; A* comes in milestone 2.
 
 ## What this is
 
