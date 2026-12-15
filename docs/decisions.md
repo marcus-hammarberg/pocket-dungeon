@@ -48,6 +48,21 @@ We build for the browser in TypeScript, so the game runs from a URL on desktop a
 | Multiplayer | None | Lockstep networking is the hardest part of the original; out of scope |
 | Language experiments | Lua and Godot parked | Switching engine costs speed, and speed keeps a side project alive |
 
+## Controls
+
+The controls follow the original Diablo (1996), which is played almost entirely with the mouse. These are genre conventions, so borrowing them is fine; our name, art and content stay our own. Touch maps a tap to a left-click.
+
+| Input | Action | Status |
+| --- | --- | --- |
+| Left-click on ground | Walk there | Done (milestone 1) |
+| Left-click on monster | Walk over and attack it | Done (milestone 1) |
+| Hold left button / finger | Keep moving or attacking toward the cursor | Not started |
+| Shift + left-click | Attack on the spot without moving | Not started |
+| 1–8 | Drink the potion in that belt slot | With loot (milestone 4) |
+| I, C, Tab | Inventory, character screen, map | With the screens they open |
+
+Keyboard movement (WASD or arrows) is left out: the original has none. It is parked, not rejected; a key would only send a "move in this direction" command each tick, without touching the simulation.
+
 ## Architecture principles
 
 The game logic must run without a screen, so it can be tested like any other code and the art can change without touching it.
