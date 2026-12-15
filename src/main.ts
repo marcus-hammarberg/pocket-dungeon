@@ -1,8 +1,8 @@
 import { Application } from 'pixi.js'
-import room from './content/room.json'
-import { parseRoom } from './sim/room'
+import dungeon from './content/dungeon.json'
 import units from './content/units.json'
 import { createRenderer } from './render/renderer'
+import { generateDungeon } from './sim/generate'
 import type { Command } from './sim/types'
 import { TICKS_PER_SECOND, createWorld, step, unitAt } from './sim/world'
 
@@ -10,12 +10,24 @@ const TICK_MS = 1000 / TICKS_PER_SECOND
 /** After a stalled or hidden tab, don't fast-forward minutes of game in one frame. */
 const MAX_FRAME_MS = 250
 
+/** The seed comes from ?seed= so a link replays the same dungeon. Without a valid one, pick one and put it in the URL. */
+function readSeed(): number {
+  const url = new URL(location.href)
+  const raw = url.searchParams.get('seed') ?? ''
+  if (/^\d{1,9}$/.test(raw)) return Number(raw)
+  const seed = Math.floor(Math.random() * 1e9)
+  url.searchParams.set('seed', String(seed))
+  history.replaceState(null, '', url)
+  return seed
+}
+
+const seed = readSeed()
 const app = new Application()
-await app.init({ resizeTo: window, background: '#0d0d10', antialias: true })
+await app.init({ resizeTo: window, background: '#000000', antialias: true })
 document.body.appendChild(app.canvas)
 
-const world = createWorld(parseRoom(room), units.hero, units.grunt)
-const renderer = createRenderer(app, world)
+const world = createWorld(generateDungeon(seed, dungeon).room, units.hero, units.grunt)
+const renderer = createRenderer(app, seed)
 const pending: Command[] = []
 
 // Pointer events cover mouse and touch alike.
