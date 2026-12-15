@@ -1,0 +1,7 @@
+{
+  "width": 80,
+  "height": 60,
+  "maxRooms": 15,
+  "roomSize": { "min": 5, "max": 11 },
+  "monstersPerRoom": { "min": 2, "max": 5 }
+}
