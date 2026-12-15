@@ -1,0 +1,32 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Status
+
+Pre-code. The only file is `docs/decisions.md`, the source of truth for vision, scope, stack, architecture and milestones. Read it before starting work, and update this file with real build/test/run commands once milestone 1 (walking skeleton) creates the project.
+
+## What this is
+
+Pocket Dungeon (working title): a browser action RPG, one procedurally generated dungeon per run, 15 to 30 minutes long. Goal of every run: collect 3 keys, reach the exit, open it. Inspired by early Diablo but must not copy it: no Diablo names, art, monsters, items or assets.
+
+The author is an experienced web developer, new to game development. Explain game-specific concepts (game loop, fixed ticks, procgen, pathfinding) when introducing them.
+
+## Stack
+
+TypeScript, Vite, PixiJS (2D, top-down, not isometric), shipped as a static site. Mouse and touch click-to-move. No multiplayer, no other engine (Godot/Lua are parked).
+
+## Architecture rules
+
+These span the whole codebase; keep them when adding anything:
+
+1. **Simulation is separate from rendering.** The simulation advances in fixed ticks and must not import PixiJS or touch the DOM. The renderer only reads simulation state and draws it.
+2. **Deterministic by seed.** One seeded RNG drives dungeon layout, monster placement and loot. Never use `Math.random()` or wall-clock time in simulation code; same seed must give the same run.
+3. **Content is data.** Monsters, items, modifiers and loot tables live in JSON, not code.
+4. **Assets go through one manifest.** Sprites and sounds are referenced by id (monster/item/tile id → file), never by path in game code, so placeholders can be swapped without code changes.
+5. **Test the simulation, not the pixels.** Unit tests cover dungeon connectivity (keys and exit always reachable, checked across many seeds), loot generation and combat rules.
+6. **Every milestone ends playable at a URL.** Prefer small, shippable steps.
+
+## Scope
+
+The in/out-of-scope lists in `docs/decisions.md` are the contract. New feature ideas go to a parking lot, not into code, until milestone 5 is done. Out of scope: multiplayer, classes/skill trees, town/quests/story, persistent characters.
