@@ -1,26 +1,38 @@
 import { describe, expect, it } from 'vitest'
-import { GRUNT, HERO, run } from './test-fixtures'
 import { distance } from './movement'
-import { createWorld, step, unitAt } from './world'
+import { parseRoom } from './room'
+import { GRUNT, HERO, run } from './test-fixtures'
+import { createWorld, isLit, step, unitAt } from './world'
 
-const OPEN = ['##########', '#H.......#', '#........#', '##########']
-const FAR_MONSTER = ['##########', '#H...M...#', '##########'] // 4 tiles apart, outside aggro 3
-const NEAR_MONSTER = ['#########', '#H.M....#', '#########'] // 2 tiles apart, inside aggro 3
+const OPEN = parseRoom(['##########', '#H.......#', '#........#', '##########'])
+const FAR_MONSTER = parseRoom(['##########', '#H...M...#', '##########']) // 4 tiles apart, outside aggro 3
+const NEAR_MONSTER = parseRoom(['#########', '#H.M....#', '#########']) // 2 tiles apart, inside aggro 3
+const PILLAR = ['#######', '#.....#', '#H.#..#', '#..#..#', '#.....#', '#######']
+const WALL = '#'.repeat(30)
+const LONG = parseRoom([WALL, '#H' + '.'.repeat(27) + '#', WALL])
+const DARK_MONSTER = parseRoom([WALL, '#H' + '.'.repeat(18) + 'M' + '.'.repeat(8) + '#', WALL]) // monster 19 tiles away
 
 describe('hero movement', () => {
   it('walks to a clicked floor point and goes idle', () => {
     const w = createWorld(OPEN, HERO, GRUNT)
-    run(w, 120, [{ type: 'move', to: { x: 8.5, y: 2.5 } }])
+    run(w, 180, [{ type: 'move', to: { x: 8.5, y: 2.5 } }])
     expect(w.hero.pos.x).toBeCloseTo(8.5)
     expect(w.hero.pos.y).toBeCloseTo(2.5)
     expect(w.hero.order.type).toBe('idle')
   })
 
-  it('stops at walls and gives up when stuck', () => {
+  it('walks around a pillar instead of getting stuck', () => {
+    const w = createWorld(parseRoom(PILLAR), HERO, GRUNT)
+    run(w, 180, [{ type: 'move', to: { x: 5.5, y: 2.5 } }])
+    expect(w.hero.pos.x).toBeCloseTo(5.5)
+    expect(w.hero.pos.y).toBeCloseTo(2.5)
+    expect(w.hero.order.type).toBe('idle')
+  })
+
+  it('ignores a click on a wall', () => {
     const w = createWorld(OPEN, HERO, GRUNT)
-    run(w, 300, [{ type: 'move', to: { x: 20, y: 1.5 } }])
-    expect(w.hero.pos.x).toBeGreaterThan(8.5)
-    expect(w.hero.pos.x + HERO.radius).toBeLessThan(9)
+    run(w, 60, [{ type: 'move', to: { x: 0.5, y: 0.5 } }])
+    expect(w.hero.pos).toEqual({ x: 1.5, y: 1.5 })
     expect(w.hero.order.type).toBe('idle')
   })
 })
@@ -37,6 +49,24 @@ describe('monster AI and combat', () => {
     run(w, 120)
     expect(distance(w.monsters[0].pos, w.hero.pos)).toBeLessThanOrEqual(GRUNT.attackRange)
     expect(w.hero.hp).toBeLessThan(HERO.maxHp)
+  })
+
+  it('monster chases around a pillar', () => {
+    const room = parseRoom(PILLAR.map((row, y) => (y === 2 ? '#H.#.M#' : row)))
+    const w = createWorld(room, HERO, { ...GRUNT, aggroRange: 5 })
+    run(w, 300)
+    expect(w.hero.hp).toBeLessThan(HERO.maxHp)
+  })
+
+  it('a swarm spreads into a ring around the hero instead of stacking, and never pushes the hero', () => {
+    const room = parseRoom(['#########', '#.......#', '#...H...#', '#.MM.MM.#', '#.......#', '#########'])
+    const w = createWorld(room, { ...HERO, maxHp: 10_000 }, { ...GRUNT, aggroRange: 6 })
+    run(w, 300)
+    expect(w.hero.pos).toEqual({ x: 4.5, y: 2.5 })
+    for (const a of w.monsters) {
+      expect(distance(a.pos, w.hero.pos)).toBeLessThanOrEqual(GRUNT.attackRange + 0.3)
+      for (const b of w.monsters) if (a !== b) expect(distance(a.pos, b.pos)).toBeGreaterThan(0.4)
+    }
   })
 
   it('hero ordered to attack walks over and kills the monster', () => {
@@ -57,8 +87,38 @@ describe('monster AI and combat', () => {
   })
 })
 
+describe('regeneration', () => {
+  it('regains HP over time up to the maximum', () => {
+    const w = createWorld(OPEN, { ...HERO, regen: 2 }, GRUNT)
+    w.hero.hp = 50
+    run(w, 60)
+    expect(w.hero.hp).toBeCloseTo(52)
+    w.hero.hp = HERO.maxHp - 0.01
+    run(w, 60)
+    expect(w.hero.hp).toBe(HERO.maxHp)
+  })
+})
+
+describe('torch and fog', () => {
+  it('explores tiles inside the torch radius and remembers them', () => {
+    const w = createWorld(LONG, HERO, GRUNT)
+    const explored = (x: number) => w.explored[LONG.width + x]
+    expect(explored(5)).toBe(true)
+    expect(explored(20)).toBe(false)
+    run(w, 420, [{ type: 'move', to: { x: 25.5, y: 1.5 } }])
+    expect(explored(20)).toBe(true)
+    expect(explored(5)).toBe(true)
+    expect(isLit(w, { x: 5.5, y: 1.5 })).toBe(false)
+  })
+
+  it('cannot click a monster hidden in the dark', () => {
+    const w = createWorld(DARK_MONSTER, HERO, GRUNT)
+    expect(unitAt(w, { x: 20.5, y: 1.5 })).toBeUndefined()
+  })
+})
+
 describe('unitAt', () => {
-  it('finds a monster under the pointer, nothing on empty floor', () => {
+  it('finds a lit monster under the pointer, nothing on empty floor', () => {
     const w = createWorld(FAR_MONSTER, HERO, GRUNT)
     expect(unitAt(w, { x: 5.6, y: 1.4 })?.id).toBe(w.monsters[0].id)
     expect(unitAt(w, { x: 3.5, y: 1.5 })).toBeUndefined()

@@ -1,5 +1,6 @@
 import { Application } from 'pixi.js'
 import room from './content/room.json'
+import { parseRoom } from './sim/room'
 import units from './content/units.json'
 import { createRenderer } from './render/renderer'
 import type { Command } from './sim/types'
@@ -13,7 +14,7 @@ const app = new Application()
 await app.init({ resizeTo: window, background: '#0d0d10', antialias: true })
 document.body.appendChild(app.canvas)
 
-const world = createWorld(room, units.hero, units.grunt)
+const world = createWorld(parseRoom(room), units.hero, units.grunt)
 const renderer = createRenderer(app, world)
 const pending: Command[] = []
 

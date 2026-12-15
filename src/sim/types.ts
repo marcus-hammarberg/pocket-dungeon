@@ -10,6 +10,7 @@ export type Command =
 
 export type Order = Command | { type: 'idle' }
 
+/** The whole tile map a run plays on: hand-made (parseRoom) or generated (generateDungeon). */
 export interface Room {
   width: number
   height: number
@@ -32,6 +33,10 @@ export interface UnitStats {
   radius: number
   /** Monsters only: start chasing the hero within this many tiles. */
   aggroRange?: number
+  /** Hero only: torch radius in tiles. */
+  lightRadius?: number
+  /** HP regained per second. */
+  regen?: number
 }
 
 export interface Unit {
@@ -42,6 +47,10 @@ export interface Unit {
   /** Ticks until the unit may attack again. */
   cooldown: number
   order: Order
+  /** Waypoints still to walk, from findPath. */
+  path: Vec[]
+  /** Ticks until a chasing unit plans its path again. */
+  repathIn: number
 }
 
 export interface World {
@@ -49,5 +58,7 @@ export interface World {
   room: Room
   hero: Unit
   monsters: Unit[]
+  /** Row-major like `room.walls`: true once the hero's torch has lit the tile. */
+  explored: boolean[]
   status: 'playing' | 'dead'
 }

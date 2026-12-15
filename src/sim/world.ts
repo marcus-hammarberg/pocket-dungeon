@@ -1,14 +1,17 @@
-import { distance, moveToward } from './movement'
-import { parseRoom } from './room'
+import { distance, followPath, nudge } from './movement'
+import { findPath } from './path'
 import type { Command, Room, Unit, UnitStats, Vec, World } from './types'
 
 export const TICKS_PER_SECOND = 60
 const TICK_DT = 1 / TICKS_PER_SECOND
 /** Extra tiles around a monster that still count as clicking it (fingers are fat). */
 const CLICK_SLOP = 0.2
+/** A chasing unit plans its path again this often, because its target keeps moving. */
+const REPATH_TICKS = 15
+/** A monster gives up if the walk to the hero is longer than this many times its aggro range. */
+const CHASE_LIMIT = 2
 
-export function createWorld(roomLines: string[], heroStats: UnitStats, monsterStats: UnitStats): World {
-  const room = parseRoom(roomLines)
+export function createWorld(room: Room, heroStats: UnitStats, monsterStats: UnitStats): World {
   let nextId = 1
   const spawn = (pos: Vec, stats: UnitStats): Unit => ({
     id: nextId++,
@@ -17,59 +20,132 @@ export function createWorld(roomLines: string[], heroStats: UnitStats, monsterSt
     stats,
     cooldown: 0,
     order: { type: 'idle' },
+    path: [],
+    repathIn: 0,
   })
-  return {
+  const world: World = {
     tick: 0,
     room,
     hero: spawn(room.heroSpawn, heroStats),
     monsters: room.monsterSpawns.map((p) => spawn(p, monsterStats)),
+    explored: room.walls.map(() => false),
     status: 'playing',
   }
+  markExplored(world)
+  return world
 }
 
+/** Inside the hero's torch radius. */
+export function isLit(world: World, p: Vec): boolean {
+  return distance(p, world.hero.pos) <= (world.hero.stats.lightRadius ?? 0)
+}
+
+/** The visible monster under a pointer, if any. */
 export function unitAt(world: World, p: Vec): Unit | undefined {
-  return world.monsters.find((m) => distance(m.pos, p) <= m.stats.radius + CLICK_SLOP)
+  return world.monsters.find((m) => isLit(world, m.pos) && distance(m.pos, p) <= m.stats.radius + CLICK_SLOP)
 }
 
 /** Advances the world one fixed tick. The latest command replaces the hero's order. */
 export function step(world: World, commands: Command[]): void {
   if (world.status !== 'playing') return
-  for (const c of commands) world.hero.order = c
+  for (const c of commands) giveOrder(world, c)
 
   actHero(world)
   for (const m of world.monsters) actMonster(world, m)
 
   world.monsters = world.monsters.filter((m) => m.hp > 0)
+  separate(world)
   if (world.hero.hp <= 0) world.status = 'dead'
-  for (const u of [world.hero, ...world.monsters]) u.cooldown = Math.max(0, u.cooldown - 1)
+  else world.hero.hp = Math.min(world.hero.stats.maxHp, world.hero.hp + (world.hero.stats.regen ?? 0) * TICK_DT)
+  for (const u of [world.hero, ...world.monsters]) {
+    u.cooldown = Math.max(0, u.cooldown - 1)
+    u.repathIn = Math.max(0, u.repathIn - 1)
+  }
+  markExplored(world)
   world.tick++
 }
 
-/** Close the distance, then hit whenever the cooldown allows. */
-function engage(attacker: Unit, target: Unit, room: Room): void {
-  if (distance(attacker.pos, target.pos) > attacker.stats.attackRange) {
-    moveToward(attacker, target.pos, room, TICK_DT)
-  } else if (attacker.cooldown === 0) {
-    target.hp -= attacker.stats.damage
-    attacker.cooldown = Math.round(attacker.stats.attackCooldown * TICKS_PER_SECOND)
+function giveOrder(world: World, c: Command): void {
+  const hero = world.hero
+  if (c.type === 'move') {
+    const path = findPath(world.room, hero.pos, c.to)
+    if (!path) return // a click on a wall or outside the map: ignore it
+    hero.order = c
+    hero.path = path
+  } else {
+    hero.order = c
+    hero.path = []
+    hero.repathIn = 0
   }
+}
+
+/** Close the distance along a path, then hit whenever the cooldown allows. */
+function engage(attacker: Unit, target: Unit, room: Room, maxPath: number): void {
+  if (distance(attacker.pos, target.pos) <= attacker.stats.attackRange) {
+    attacker.path = []
+    if (attacker.cooldown === 0) {
+      target.hp -= attacker.stats.damage
+      attacker.cooldown = Math.round(attacker.stats.attackCooldown * TICKS_PER_SECOND)
+    }
+    return
+  }
+  if (attacker.repathIn === 0 || attacker.path.length === 0) {
+    attacker.path = findPath(room, attacker.pos, target.pos, maxPath) ?? []
+    attacker.repathIn = REPATH_TICKS
+  }
+  followPath(attacker, room, TICK_DT)
 }
 
 function actHero(world: World): void {
   const hero = world.hero
   const order = hero.order
   if (order.type === 'move') {
-    if (moveToward(hero, order.to, world.room, TICK_DT)) hero.order = { type: 'idle' }
+    if (followPath(hero, world.room, TICK_DT)) hero.order = { type: 'idle' }
   } else if (order.type === 'attack') {
     const target = world.monsters.find((m) => m.id === order.targetId && m.hp > 0)
-    if (target) engage(hero, target, world.room)
+    if (target) engage(hero, target, world.room, Infinity)
     else hero.order = { type: 'idle' }
   }
 }
 
 function actMonster(world: World, monster: Unit): void {
   if (monster.hp <= 0) return
-  if (distance(monster.pos, world.hero.pos) <= (monster.stats.aggroRange ?? 0)) {
-    engage(monster, world.hero, world.room)
+  const aggro = monster.stats.aggroRange ?? 0
+  if (distance(monster.pos, world.hero.pos) <= aggro) engage(monster, world.hero, world.room, aggro * CHASE_LIMIT)
+}
+
+/**
+ * Pushes overlapping units apart so a swarm forms a ring instead of one stack.
+ * Two monsters share the push; a monster touching the hero takes all of it, so the hero is never shoved.
+ * ponytail: O(n²) over all units, fine for ~50. Use a spatial grid if counts reach the hundreds.
+ */
+function separate(world: World): void {
+  const all = [world.hero, ...world.monsters]
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const a = all[i]
+      const b = all[j]
+      const d = distance(a.pos, b.pos)
+      const overlap = a.stats.radius + b.stats.radius - d
+      if (overlap <= 0) continue
+      // Exactly on top of each other: push along x so the result stays deterministic.
+      const nx = d > 0 ? (b.pos.x - a.pos.x) / d : 1
+      const ny = d > 0 ? (b.pos.y - a.pos.y) / d : 0
+      const aShare = a === world.hero ? 0 : overlap / 2
+      const bShare = a === world.hero ? overlap : overlap / 2
+      nudge(a, -nx * aShare, -ny * aShare, world.room)
+      nudge(b, nx * bShare, ny * bShare, world.room)
+    }
+  }
+}
+
+/** Marks every tile whose centre is inside the torch radius as explored. */
+function markExplored(world: World): void {
+  const { room, hero } = world
+  const r = hero.stats.lightRadius ?? 0
+  for (let y = Math.max(0, Math.floor(hero.pos.y - r)); y <= Math.min(room.height - 1, hero.pos.y + r); y++) {
+    for (let x = Math.max(0, Math.floor(hero.pos.x - r)); x <= Math.min(room.width - 1, hero.pos.x + r); x++) {
+      if (isLit(world, { x: x + 0.5, y: y + 0.5 })) world.explored[y * room.width + x] = true
+    }
   }
 }
