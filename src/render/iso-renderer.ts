@@ -10,7 +10,7 @@ import { pickPieces } from './tiles'
 /** Explored but not lit: the remembered map. */
 const FOG_TINT = 0x4a4a5a
 /** The exit stairs while keys are missing. */
-const LOCKED_TINT = 0x707070
+const LOCKED_TINT = 0x9a9a9a
 const KEY_COLOR = { lit: 0xf0c419, seen: 0x6e5a12 }
 
 /** One creature on screen: shadow, sprite and HP bar, positioned at its feet. */
