@@ -85,6 +85,14 @@ Each milestone ends with something playable, so we can stop or change direction 
 5. **Content and feel (open-ended, time-boxed).** About 5 monster types, sound effects, hit feedback, balance pass for a 15-minute run, touch controls. Done when: a stranger can play a full run on a phone.
 6. **Ship.** Static deploy to a public URL.
 
+## Parking lot
+
+Ideas that are wanted but wait for a later milestone. Nothing here gets built before its milestone.
+
+| Idea | When |
+| --- | --- |
+| Sound and a visual flash when a key is picked up or the exit opens | Milestone 5 (game feel) |
+
 ## Risks and open questions
 
 | Risk | Mitigation |
