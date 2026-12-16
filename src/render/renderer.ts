@@ -1,6 +1,6 @@
 import { Application, Container, Graphics, Text } from 'pixi.js'
 import type { Vec, World } from '../sim/types'
-import { isLit } from '../sim/world'
+import { atExit, isLit, keysHeld } from '../sim/world'
 
 const TILE = 32
 /** How many tiles fit across the shorter side of the screen. */
@@ -15,13 +15,18 @@ const COLOR = {
   monster: 0xd9534f,
   hpBack: 0x000000,
   hpFill: 0x5cb85c,
+  key: 0xf0c419,
+  keySeen: 0x6e5a12,
+  exit: 0x3fbf7f,
+  exitSeen: 0x1d5a3b,
 }
 
 export function createRenderer(app: Application, seed: number) {
   const scene = new Container()
   const map = new Graphics()
   const units = new Graphics()
-  scene.addChild(map, units)
+  const items = new Graphics()
+  scene.addChild(map, items, units)
   const hud = new Text({ text: '', style: { fill: 0xffffff, fontSize: 18, fontFamily: 'sans-serif' } })
   hud.position.set(12, 12)
   app.stage.addChild(scene, hud)
@@ -62,6 +67,26 @@ export function createRenderer(app: Application, seed: number) {
     }
   }
 
+  /** Keys and the exit on explored tiles: they don't move, so remembering them is honest. */
+  function drawItems(w: World): void {
+    items.clear()
+    const explored = (p: Vec) => w.explored[Math.floor(p.y) * w.room.width + Math.floor(p.x)]
+    const exit = w.room.exit
+    if (exit && explored(exit)) {
+      const inset = TILE * 0.15
+      const x = Math.floor(exit.x) * TILE + inset
+      const y = Math.floor(exit.y) * TILE + inset
+      items.rect(x, y, TILE - 2 * inset, TILE - 2 * inset).fill(isLit(w, exit) ? COLOR.exit : COLOR.exitSeen)
+    }
+    for (const k of w.keys) {
+      if (!explored(k)) continue
+      const cx = k.x * TILE
+      const cy = k.y * TILE
+      const r = TILE * 0.22
+      items.poly([cx, cy - r, cx + r, cy, cx, cy + r, cx - r, cy]).fill(isLit(w, k) ? COLOR.key : COLOR.keySeen)
+    }
+  }
+
   function drawUnits(w: World): void {
     units.clear()
     for (const u of [w.hero, ...w.monsters.filter((m) => isLit(w, m.pos))]) {
@@ -78,13 +103,11 @@ export function createRenderer(app: Application, seed: number) {
   function draw(w: World): void {
     placeCamera(w)
     drawMap(w)
+    drawItems(w)
     drawUnits(w)
-    hud.text =
-      w.status === 'dead'
-        ? `You died. Reload to retry seed ${seed}.`
-        : w.monsters.length === 0
-          ? `Dungeon cleared! Seed ${seed}`
-          : `Seed ${seed} · HP ${Math.ceil(w.hero.hp)} / ${w.hero.stats.maxHp}`
+    const keys = `${keysHeld(w)}/${w.room.keys.length}`
+    const locked = w.status === 'playing' && atExit(w) && w.keys.length > 0 ? ` · Exit locked: ${keys} keys` : ''
+    hud.text = `Seed ${seed} · HP ${Math.ceil(Math.max(0, w.hero.hp))} / ${w.hero.stats.maxHp} · Keys ${keys}${locked}`
   }
 
   function toWorld(screen: Vec): Vec {
