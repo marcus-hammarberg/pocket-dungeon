@@ -2,6 +2,23 @@ import { describe, expect, it } from 'vitest'
 import { isWall, parseRoom } from './room'
 
 describe('parseRoom', () => {
+  it('reads keys and the exit, both on floor', () => {
+    const room = parseRoom(['######', '#HKEK#', '######'])
+    expect(room.keys).toEqual([{ x: 2.5, y: 1.5 }, { x: 4.5, y: 1.5 }])
+    expect(room.exit).toEqual({ x: 3.5, y: 1.5 })
+    expect(isWall(room, 3.5, 1.5)).toBe(false)
+  })
+
+  it('has no keys and no exit unless the map says so', () => {
+    const room = parseRoom(['H.'])
+    expect(room.keys).toEqual([])
+    expect(room.exit).toBeNull()
+  })
+
+  it('rejects two exits', () => {
+    expect(() => parseRoom(['HEE'])).toThrow(/exit/)
+  })
+
   it('reads size, walls and spawns', () => {
     const room = parseRoom(['####', '#HM#', '####'])
     expect(room.width).toBe(4)

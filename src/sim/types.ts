@@ -18,6 +18,10 @@ export interface Room {
   walls: boolean[]
   heroSpawn: Vec
   monsterSpawns: Vec[]
+  /** Tile centres of the keys. Holding all of them opens the exit. */
+  keys: Vec[]
+  /** Tile centre of the exit; null in hand-made test rooms without one. */
+  exit: Vec | null
 }
 
 export interface UnitStats {

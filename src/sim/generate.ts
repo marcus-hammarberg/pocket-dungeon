@@ -87,7 +87,15 @@ export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; 
 
   const start = centre(rooms[0])
   return {
-    room: { width: o.width, height: o.height, walls, heroSpawn: { x: start.x + 0.5, y: start.y + 0.5 }, monsterSpawns },
+    room: {
+      width: o.width,
+      height: o.height,
+      walls,
+      heroSpawn: { x: start.x + 0.5, y: start.y + 0.5 },
+      monsterSpawns,
+      keys: [],
+      exit: null,
+    },
     rooms,
   }
 }
