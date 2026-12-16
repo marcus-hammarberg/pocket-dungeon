@@ -14,11 +14,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `src/sim/`: headless simulation. `step(world, commands)` advances one 60 Hz tick. `src/sim/boundary.test.ts` fails the build if sim code imports PixiJS, touches the DOM, or uses the clock or `Math.random`.
 - `src/render/`: PixiJS, reads `World` only. Sim units are tiles; the renderer scales by 32 px.
 - `src/main.ts`: pointer → `Command`, fixed-timestep accumulator on the Pixi ticker.
-- `src/content/`: generator settings (`dungeon.json`) and unit stats (`units.json`). `generate.test.ts` checks connectivity over 300 seeds *with the shipped `dungeon.json`*, so map-setting changes are guarded. Other sim tests use their own stats in `src/sim/test-fixtures.ts` and text rooms via `parseRoom`.
+- `src/content/`: generator settings (`dungeon.json`) and unit stats (`units.json`). `generate.test.ts` checks connectivity over 300 seeds *with the shipped `dungeon.json`*, so map-setting changes are guarded. Other sim tests use their own stats in `src/sim/test-fixtures.ts` and text rooms via `parseRoom`. `parseRoom` tiles: `#` wall, `.` floor, `H` hero, `M` monster, `K` key, `E` exit.
 - The `Room` type is the whole tile map; the generator's rectangles are `Rect`.
 - A run's seed is `?seed=` in the URL (`main.ts`); everything random in the sim goes through `createRng(seed)`.
 
-Milestones 1–2 are done: generated dungeon, A* pathing, torch and fog. Next: milestone 3 (keys, exit, win and lose).
+Milestones 1–3 are done: generated dungeon, A* pathing, torch and fog, 3 keys and a locked exit, win and lose screens. Next: milestone 4 (loot). Parked ideas live in the parking lot in `docs/decisions.md`.
 
 ## What this is
 
