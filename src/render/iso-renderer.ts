@@ -1,16 +1,27 @@
 import { Application, Container, Graphics, Sprite, Text } from 'pixi.js'
-import type { Vec, World } from '../sim/types'
+import type { Unit, Vec, World } from '../sim/types'
 import { isLit } from '../sim/world'
-import type { Art } from './assets'
-import { ISO_VIEW_TILES, TILE_W } from './config'
+import type { Art, SpriteArt } from './assets'
+import { HP_BAR, ISO_VIEW_TILES, SHADOW_ALPHA, TILE_H, TILE_W } from './config'
 import { hudText } from './hud'
-import { gridToScreen, screenToGrid } from './iso'
+import { RANK, depthKey, gridToScreen, screenToGrid } from './iso'
 import { pickPieces } from './tiles'
 
 /** Explored but not lit: the remembered map. */
 const FOG_TINT = 0x4a4a5a
 /** The exit stairs while keys are missing. */
 const LOCKED_TINT = 0x707070
+const KEY_COLOR = { lit: 0xf0c419, seen: 0x6e5a12 }
+
+/** One creature on screen: shadow, sprite and HP bar, positioned at its feet. */
+interface CreatureView {
+  root: Container
+  body: Sprite
+  hp: Graphics
+  art: SpriteArt
+  /** Last screen x, to flip the sprite toward where it walks. */
+  lastX: number
+}
 
 /**
  * Isometric view of the same World. Floors sit in their own layer; everything that stands up
@@ -19,8 +30,10 @@ const LOCKED_TINT = 0x707070
 export function createIsoRenderer(app: Application, seed: number, art: Art, w: World) {
   const scene = new Container()
   const floors = new Container()
+  /** Flat things on the floor (keys): above floors, under everything standing. */
+  const flat = new Graphics()
   const standing = new Container({ sortableChildren: true })
-  scene.addChild(floors, standing)
+  scene.addChild(floors, flat, standing)
   const hud = new Text({ text: '', style: { fill: 0xffffff, fontSize: 18, fontFamily: 'sans-serif' } })
   hud.position.set(12, 12)
   app.stage.addChild(scene, hud)
@@ -34,7 +47,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     const sprite = place(new Sprite(tile.textures[piece.dir]), tile.anchor, { x: piece.x + 0.5, y: piece.y + 0.5 })
     if (piece.id === 'floor') floors.addChild(sprite)
     else {
-      sprite.zIndex = piece.x + piece.y + 1 // the cell centre's depth
+      sprite.zIndex = depthKey({ x: piece.x + 0.5, y: piece.y + 0.5 }, piece.id === 'exit' ? RANK.exit : RANK.wall)
       standing.addChild(sprite)
     }
     if (piece.id === 'exit') exitSprite = sprite
@@ -69,9 +82,84 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     }
   }
 
+  /** Keys have no art yet: a gold diamond on the floor, shown once explored, as in top-down. */
+  function drawKeys(w: World): void {
+    flat.clear()
+    for (const k of w.keys) {
+      if (!w.explored[Math.floor(k.y) * room.width + Math.floor(k.x)]) continue
+      const r = 0.22
+      const corners = [
+        { x: k.x, y: k.y - r },
+        { x: k.x + r, y: k.y },
+        { x: k.x, y: k.y + r },
+        { x: k.x - r, y: k.y },
+      ].map(gridToScreen)
+      flat.poly(corners.flatMap((p) => [p.x, p.y])).fill(isLit(w, k) ? KEY_COLOR.lit : KEY_COLOR.seen)
+    }
+  }
+
+  const creatures = new Map<number, CreatureView>()
+  const { sprites } = art
+
+  function creatureView(u: Unit, isHero: boolean): CreatureView {
+    let view = creatures.get(u.id)
+    if (view) return view
+    const art = isHero ? sprites.hero : sprites.grunt
+    const root = new Container()
+    const rx = u.stats.radius * TILE_W
+    const shadow = new Graphics().ellipse(0, 0, rx, (rx * TILE_H) / TILE_W).fill({ color: 0x000000, alpha: SHADOW_ALPHA })
+    const body = new Sprite(art.texture)
+    body.anchor.set(art.anchor[0], art.anchor[1])
+    body.scale.set((art.height * TILE_W) / art.texture.height)
+    const hp = new Graphics()
+    root.addChild(shadow, body, hp)
+    standing.addChild(root)
+    view = { root, body, hp, art, lastX: NaN }
+    creatures.set(u.id, view)
+    return view
+  }
+
+  /** The hero always; monsters only while lit, as in top-down. Dead monsters' views are dropped. */
+  function drawCreatures(w: World): void {
+    const shown = new Set<number>()
+    for (const u of [w.hero, ...w.monsters]) {
+      if (u !== w.hero && !isLit(w, u.pos)) continue
+      shown.add(u.id)
+      const v = creatureView(u, u === w.hero)
+      const p = gridToScreen(u.pos)
+      v.root.position.set(p.x, p.y)
+      v.root.zIndex = depthKey(u.pos, RANK.creature)
+      v.root.visible = true
+      // Flip toward the walking direction; standing still keeps the last facing.
+      if (Math.abs(p.x - v.lastX) > 0.5) {
+        const goingLeft = p.x < v.lastX
+        v.body.scale.x = Math.abs(v.body.scale.x) * (goingLeft === (v.art.faces === 'left') ? 1 : -1)
+      }
+      v.lastX = p.x
+      const top = -v.art.height * TILE_W
+      const barW = HP_BAR.width * TILE_W
+      v.hp
+        .clear()
+        .rect(-barW / 2, top - HP_BAR.gap, barW, HP_BAR.height)
+        .fill(0x000000)
+        .rect(-barW / 2, top - HP_BAR.gap, (barW * Math.max(0, u.hp)) / u.stats.maxHp, HP_BAR.height)
+        .fill(0x5cb85c)
+    }
+    for (const [id, v] of creatures) {
+      if (shown.has(id)) continue
+      v.root.visible = false
+      if (id !== w.hero.id && !w.monsters.some((m) => m.id === id)) {
+        v.root.destroy({ children: true })
+        creatures.delete(id)
+      }
+    }
+  }
+
   function draw(w: World): void {
     placeCamera(w)
     drawMap(w)
+    drawKeys(w)
+    drawCreatures(w)
     hud.text = hudText(w, seed)
   }
 

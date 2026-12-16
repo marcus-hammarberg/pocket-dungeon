@@ -10,3 +10,8 @@ export const TILE_W = 256
 export const TILE_H = 128
 /** Isometric zoom: how many tile widths fit across the shorter side of the screen. */
 export const ISO_VIEW_TILES = 8
+
+/** Creature shadow: a black oval at the feet, this opaque. */
+export const SHADOW_ALPHA = 0.35
+/** HP bar above a creature's head; width in tile widths, the rest in source pixels. */
+export const HP_BAR = { width: 0.35, height: 14, gap: 24 }
