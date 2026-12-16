@@ -29,11 +29,11 @@ await app.init({ resizeTo: window, background: '#000000', antialias: true })
 document.body.appendChild(app.canvas)
 
 const world = createWorld(generateDungeon(seed, dungeon).room, units.hero, units.grunt)
-// ?view=iso tries the isometric renderer while it is being built; top-down stays the default until it works.
+// Isometric is the default; ?view=top keeps the old top-down renderer for one more commit, as the rollback path.
 const iso =
-  new URL(location.href).searchParams.get('view') === 'iso'
-    ? createIsoRenderer(app, seed, await loadArt(), world)
-    : undefined
+  new URL(location.href).searchParams.get('view') === 'top'
+    ? undefined
+    : createIsoRenderer(app, seed, await loadArt(), world)
 const renderer = iso ?? createRenderer(app, seed)
 const pending: Command[] = []
 const end = document.querySelector<HTMLDialogElement>('#end')!
