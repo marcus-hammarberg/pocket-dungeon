@@ -1,5 +1,9 @@
 import { createRng } from './rng'
+import { isWall } from './room'
 import type { Room, Vec } from './types'
+
+/** Keys per dungeon. Winning means holding all of them. */
+const KEY_COUNT = 3
 
 export interface Range {
   min: number
@@ -32,9 +36,41 @@ function centre(r: Rect): Vec {
 }
 
 /**
+ * Index of the room whose centre is the longest 4-way walk from `from`.
+ * Walking distance, not straight-line: a room just behind a wall can be far away.
+ */
+export function farthestRoom(room: Room, rooms: Rect[], from: Vec): number {
+  const dist = new Array<number>(room.width * room.height).fill(-1)
+  const start = Math.floor(from.y) * room.width + Math.floor(from.x)
+  dist[start] = 0
+  const queue = [start]
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q]
+    const x = i % room.width
+    const y = (i - x) / room.width
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (isWall(room, x + dx, y + dy)) continue
+      const n = (y + dy) * room.width + (x + dx)
+      if (dist[n] !== -1) continue
+      dist[n] = dist[i] + 1
+      queue.push(n)
+    }
+  }
+  const distTo = (r: Rect) => {
+    const c = centre(r)
+    return dist[c.y * room.width + c.x]
+  }
+  let best = 0
+  rooms.forEach((r, i) => {
+    if (distTo(r) > distTo(rooms[best])) best = i
+  })
+  return best
+}
+
+/**
  * Rooms and corridors: place random non-overlapping rooms, then join each room to the
  * previous one with an L-shaped corridor, so every room is reachable by construction.
- * The hero starts in the first room; monsters spawn in the others.
+ * The hero starts in the first room; monsters spawn in the others. The exit is in the room farthest to walk; keys are in three other rooms.
  */
 export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; rooms: Rect[] } {
   if (o.roomSize.min < 1 || o.roomSize.max > Math.min(o.width, o.height) - 2) {
@@ -53,7 +89,11 @@ export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; 
     const r = { x: rng.int(1, o.width - w - 1), y: rng.int(1, o.height - h - 1), w, h }
     if (!rooms.some((other) => tooClose(r, other))) rooms.push(r)
   }
-  if (rooms.length < 2) throw new Error(`Only ${rooms.length} room(s) fit; make the map bigger or rooms smaller`)
+  // The start room, the exit room and one room per key.
+  const minRooms = KEY_COUNT + 2
+  if (rooms.length < minRooms) {
+    throw new Error(`Only ${rooms.length} room(s) fit, need ${minRooms}; make the map bigger or rooms smaller`)
+  }
 
   for (const r of rooms) {
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) dig(x, y)
@@ -86,16 +126,25 @@ export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; 
   }
 
   const start = centre(rooms[0])
-  return {
-    room: {
-      width: o.width,
-      height: o.height,
-      walls,
-      heroSpawn: { x: start.x + 0.5, y: start.y + 0.5 },
-      monsterSpawns,
-      keys: [],
-      exit: null,
-    },
-    rooms,
+  const room: Room = {
+    width: o.width,
+    height: o.height,
+    walls,
+    heroSpawn: { x: start.x + 0.5, y: start.y + 0.5 },
+    monsterSpawns,
+    keys: [],
+    exit: null,
   }
+
+  // Placed after the monsters, so adding the goal didn't change any existing seed's map.
+  const exitIndex = farthestRoom(room, rooms, room.heroSpawn)
+  const exit = centre(rooms[exitIndex])
+  room.exit = { x: exit.x + 0.5, y: exit.y + 0.5 }
+  const keyRooms = rooms.map((_, i) => i).filter((i) => i !== 0 && i !== exitIndex)
+  for (let k = 0; k < KEY_COUNT; k++) {
+    const r = rooms[keyRooms.splice(rng.int(0, keyRooms.length - 1), 1)[0]]
+    room.keys.push({ x: rng.int(r.x, r.x + r.w - 1) + 0.5, y: rng.int(r.y, r.y + r.h - 1) + 0.5 })
+  }
+
+  return { room, rooms }
 }
