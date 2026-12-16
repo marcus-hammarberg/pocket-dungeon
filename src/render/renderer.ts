@@ -1,10 +1,8 @@
 import { Application, Container, Graphics, Text } from 'pixi.js'
 import type { Vec, World } from '../sim/types'
 import { atExit, isLit, keysHeld } from '../sim/world'
+import { TILE, VIEW_TILES } from './config'
 
-const TILE = 32
-/** How many tiles fit across the shorter side of the screen. */
-const VIEW_TILES = 15
 // ponytail: coloured shapes and a hard-edged torch. Sprites and a soft light falloff come in milestone 5.
 const COLOR = {
   floor: 0x2a2a33,
