@@ -1,0 +1,13 @@
+{
+  "tiles": {
+    "floor": { "file": "kenney_isometric-miniature-dungeon/stone_{dir}.png", "anchor": [0.5, 0.836] },
+    "wall": { "file": "kenney_isometric-miniature-dungeon/stoneWall_{dir}.png", "anchor": [0.5, 0.836] },
+    "wallCorner": { "file": "kenney_isometric-miniature-dungeon/stoneWallCorner_{dir}.png", "anchor": [0.5, 0.836] },
+    "wallHalf": { "file": "kenney_isometric-miniature-dungeon/stoneWallHalf_{dir}.png", "anchor": [0.5, 0.836] },
+    "exit": { "file": "kenney_isometric-miniature-dungeon/stairsSpiral_{dir}.png", "anchor": [0.5, 0.836] }
+  },
+  "sprites": {
+    "hero": { "file": "sprites/hero-knight-256.png", "anchor": [0.5, 1], "height": 0.75, "faces": "left" },
+    "grunt": { "file": "sprites/monster-skeleton-256.png", "anchor": [0.5, 1], "height": 0.75, "faces": "left" }
+  }
+}
