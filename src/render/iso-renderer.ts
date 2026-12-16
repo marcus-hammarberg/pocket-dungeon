@@ -167,7 +167,20 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     return screenToGrid(scene.toLocal(screen))
   }
 
-  return { draw, toWorld }
+  /**
+   * The visible monster whose sprite is under the pointer, front-most first. A monster's body is
+   * drawn above its feet, so clicking its head would otherwise hit the floor behind it.
+   */
+  function monsterAt(screen: Vec, w: World): number | undefined {
+    let best: { id: number; z: number } | undefined
+    for (const [id, v] of creatures) {
+      if (id === w.hero.id || !v.root.visible || !v.body.getBounds().containsPoint(screen.x, screen.y)) continue
+      if (!best || v.root.zIndex > best.z) best = { id, z: v.root.zIndex }
+    }
+    return best?.id
+  }
+
+  return { draw, toWorld, monsterAt }
 }
 
 /** `?debug=grid`: every cell's diamond outline, walls in red, to check anchors and wall rotations by eye. */

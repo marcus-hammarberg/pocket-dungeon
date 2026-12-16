@@ -30,10 +30,11 @@ document.body.appendChild(app.canvas)
 
 const world = createWorld(generateDungeon(seed, dungeon).room, units.hero, units.grunt)
 // ?view=iso tries the isometric renderer while it is being built; top-down stays the default until it works.
-const renderer =
+const iso =
   new URL(location.href).searchParams.get('view') === 'iso'
     ? createIsoRenderer(app, seed, await loadArt(), world)
-    : createRenderer(app, seed)
+    : undefined
+const renderer = iso ?? createRenderer(app, seed)
 const pending: Command[] = []
 const end = document.querySelector<HTMLDialogElement>('#end')!
 // Escape would close the dialog and leave a frozen game behind it.
@@ -62,7 +63,9 @@ app.stage.eventMode = 'static'
 app.stage.hitArea = app.screen
 app.stage.on('pointerdown', (e) => {
   const p = renderer.toWorld(e.global)
-  const target = unitAt(world, p)
+  // In isometric a click on a monster's body counts; otherwise (and in top-down) the ground point decides.
+  const spriteHit = iso?.monsterAt(e.global, world)
+  const target = world.monsters.find((m) => m.id === spriteHit) ?? unitAt(world, p)
   pending.push(target ? { type: 'attack', targetId: target.id } : { type: 'move', to: p })
 })
 
