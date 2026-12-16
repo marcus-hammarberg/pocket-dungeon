@@ -64,5 +64,7 @@ export interface World {
   monsters: Unit[]
   /** Row-major like `room.walls`: true once the hero's torch has lit the tile. */
   explored: boolean[]
-  status: 'playing' | 'dead'
+  /** Keys still lying in the dungeon. The hero holds the rest of `room.keys`. */
+  keys: Vec[]
+  status: 'playing' | 'dead' | 'won'
 }

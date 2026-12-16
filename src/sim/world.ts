@@ -29,10 +29,24 @@ export function createWorld(room: Room, heroStats: UnitStats, monsterStats: Unit
     hero: spawn(room.heroSpawn, heroStats),
     monsters: room.monsterSpawns.map((p) => spawn(p, monsterStats)),
     explored: room.walls.map(() => false),
+    keys: room.keys.map((k) => ({ ...k })),
     status: 'playing',
   }
   markExplored(world)
   return world
+}
+
+function sameTile(a: Vec, b: Vec): boolean {
+  return Math.floor(a.x) === Math.floor(b.x) && Math.floor(a.y) === Math.floor(b.y)
+}
+
+export function keysHeld(world: World): number {
+  return world.room.keys.length - world.keys.length
+}
+
+/** The hero stands on the exit tile, whether or not it is open. */
+export function atExit(world: World): boolean {
+  return world.room.exit !== null && sameTile(world.hero.pos, world.room.exit)
 }
 
 /** Inside the hero's torch radius. */
@@ -55,8 +69,13 @@ export function step(world: World, commands: Command[]): void {
 
   world.monsters = world.monsters.filter((m) => m.hp > 0)
   separate(world)
+  // Death first: a hero who dies on the exit tile has lost.
   if (world.hero.hp <= 0) world.status = 'dead'
-  else world.hero.hp = Math.min(world.hero.stats.maxHp, world.hero.hp + (world.hero.stats.regen ?? 0) * TICK_DT)
+  else {
+    world.hero.hp = Math.min(world.hero.stats.maxHp, world.hero.hp + (world.hero.stats.regen ?? 0) * TICK_DT)
+    world.keys = world.keys.filter((k) => !sameTile(k, world.hero.pos))
+    if (world.keys.length === 0 && atExit(world)) world.status = 'won'
+  }
   for (const u of [world.hero, ...world.monsters]) {
     u.cooldown = Math.max(0, u.cooldown - 1)
     u.repathIn = Math.max(0, u.repathIn - 1)

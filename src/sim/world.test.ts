@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { distance } from './movement'
 import { parseRoom } from './room'
 import { GRUNT, HERO, run } from './test-fixtures'
-import { createWorld, isLit, step, unitAt } from './world'
+import { atExit, createWorld, isLit, keysHeld, step, unitAt } from './world'
 
 const OPEN = parseRoom(['##########', '#H.......#', '#........#', '##########'])
 const FAR_MONSTER = parseRoom(['##########', '#H...M...#', '##########']) // 4 tiles apart, outside aggro 3
@@ -122,6 +122,53 @@ describe('unitAt', () => {
     const w = createWorld(FAR_MONSTER, HERO, GRUNT)
     expect(unitAt(w, { x: 5.6, y: 1.4 })?.id).toBe(w.monsters[0].id)
     expect(unitAt(w, { x: 3.5, y: 1.5 })).toBeUndefined()
+  })
+})
+
+describe('keys and exit', () => {
+  it('walking over a key picks it up, once', () => {
+    const w = createWorld(parseRoom(['#######', '#HK...#', '#######']), HERO, GRUNT)
+    run(w, 120, [{ type: 'move', to: { x: 5.5, y: 1.5 } }])
+    expect(w.keys).toEqual([])
+    expect(keysHeld(w)).toBe(1)
+    run(w, 120, [{ type: 'move', to: { x: 1.5, y: 1.5 } }])
+    expect(keysHeld(w)).toBe(1)
+  })
+
+  it('the exit stays locked until the hero holds every key', () => {
+    const w = createWorld(parseRoom(['#########', '#HKKE..K#', '#########']), HERO, GRUNT)
+    run(w, 120, [{ type: 'move', to: { x: 4.5, y: 1.5 } }])
+    expect(atExit(w)).toBe(true)
+    expect(keysHeld(w)).toBe(2)
+    expect(w.status).toBe('playing')
+
+    run(w, 120, [{ type: 'move', to: { x: 7.5, y: 1.5 } }])
+    expect(keysHeld(w)).toBe(3)
+    run(w, 120, [{ type: 'move', to: { x: 4.5, y: 1.5 } }])
+    expect(w.status).toBe('won')
+  })
+
+  it('a won run is frozen', () => {
+    const w = createWorld(parseRoom(['######', '#HE..#', '######']), HERO, GRUNT)
+    run(w, 60, [{ type: 'move', to: { x: 2.5, y: 1.5 } }])
+    expect(w.status).toBe('won')
+    const before = JSON.stringify(w)
+    run(w, 60, [{ type: 'move', to: { x: 4.5, y: 1.5 } }])
+    expect(JSON.stringify(w)).toBe(before)
+  })
+
+  it('dying on the tick the hero reaches the exit is a loss', () => {
+    const room = parseRoom(['#####', '#HE.#', '#####'])
+    const alive = createWorld(room, HERO, GRUNT)
+    alive.hero.pos = { x: 2.5, y: 1.5 }
+    step(alive, [])
+    expect(alive.status).toBe('won')
+
+    const dying = createWorld(room, HERO, GRUNT)
+    dying.hero.pos = { x: 2.5, y: 1.5 }
+    dying.hero.hp = 0
+    step(dying, [])
+    expect(dying.status).toBe('dead')
   })
 })
 
