@@ -6,9 +6,19 @@
     <title>Pocket Dungeon</title>
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0d10; touch-action: none; }
+      dialog { background: #1b1b22; color: #eee; border: 1px solid #444; border-radius: 8px; padding: 1.5em 2em; font-family: sans-serif; text-align: center; }
+      dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+      dialog h1 { margin: 0 0 0.5em; }
+      dialog button { font-size: 1rem; padding: 0.6em 1em; margin: 0.25em; }
     </style>
   </head>
   <body>
+    <dialog id="end">
+      <h1></h1>
+      <p></p>
+      <button id="again">Try this dungeon again</button>
+      <button id="new">New dungeon</button>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

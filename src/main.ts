@@ -3,8 +3,8 @@ import dungeon from './content/dungeon.json'
 import units from './content/units.json'
 import { createRenderer } from './render/renderer'
 import { generateDungeon } from './sim/generate'
-import type { Command } from './sim/types'
-import { TICKS_PER_SECOND, createWorld, step, unitAt } from './sim/world'
+import type { Command, World } from './sim/types'
+import { TICKS_PER_SECOND, createWorld, keysHeld, step, unitAt } from './sim/world'
 
 const TICK_MS = 1000 / TICKS_PER_SECOND
 /** After a stalled or hidden tab, don't fast-forward minutes of game in one frame. */
@@ -29,6 +29,27 @@ document.body.appendChild(app.canvas)
 const world = createWorld(generateDungeon(seed, dungeon).room, units.hero, units.grunt)
 const renderer = createRenderer(app, seed)
 const pending: Command[] = []
+const end = document.querySelector<HTMLDialogElement>('#end')!
+// Escape would close the dialog and leave a frozen game behind it.
+end.addEventListener('cancel', (e) => e.preventDefault())
+end.querySelector('#again')!.addEventListener('click', () => location.reload())
+end.querySelector('#new')!.addEventListener('click', () => {
+  const url = new URL(location.href)
+  url.searchParams.delete('seed') // readSeed picks a new one
+  location.assign(url)
+})
+
+/** Shows the win or loss screen. The run time comes from sim ticks, not the clock. */
+function showEnd(w: World): void {
+  const secs = Math.floor(w.tick / TICKS_PER_SECOND)
+  const time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
+  const won = w.status === 'won'
+  end.querySelector('h1')!.textContent = won ? 'You escaped!' : 'You died'
+  end.querySelector('p')!.textContent = won
+    ? `Time ${time} · Seed ${seed}`
+    : `Keys found ${keysHeld(w)}/${w.room.keys.length} · Seed ${seed}`
+  end.showModal()
+}
 
 // Pointer events cover mouse and touch alike.
 app.stage.eventMode = 'static'
@@ -48,4 +69,5 @@ app.ticker.add((ticker) => {
     acc -= TICK_MS
   }
   renderer.draw(world)
+  if (world.status !== 'playing' && !end.open) showEnd(world)
 })
