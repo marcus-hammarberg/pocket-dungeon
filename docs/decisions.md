@@ -41,8 +41,8 @@ We build for the browser in TypeScript, so the game runs from a URL on desktop a
 | Language | TypeScript | Existing expertise; the new learning is game design, not syntax |
 | Build tool | Vite | Fast dev loop, zero-config static output |
 | Rendering | PixiJS (2D) | Mature, fast, small; Three.js with a fixed camera stays a fallback |
-| View | Top-down 2D, not true isometric | Isometric needs 8-direction sprites with consistent angles, the hardest thing to source or generate |
-| Art | Free CC0 packs first (e.g. Kenney), AI-generated pixel art to fill gaps | The author is not an artist; placeholders are acceptable until the loop is fun |
+| View | Isometric, 2:1 diamond projection (replaces top-down 2D) | The look we want; see the decision record below |
+| Art | Environment: Kenney "Isometric Miniature Dungeon" (CC0). Hero and monsters: AI-generated painted sprites (Gemini, see `assets/CREDITS.md`). Keys, item icons and UI still need to be created | The author is not an artist. Check the AI tool's terms before any commercial use |
 | Audio | Free libraries (Kenney, Freesound) | Hit sounds carry most of the feel; no composing needed |
 | Input | Mouse and touch click-to-move | Matches the genre and works on a phone |
 | Multiplayer | None | Lockstep networking is the hardest part of the original; out of scope |
@@ -81,6 +81,9 @@ Each milestone ends with something playable, so we can stop or change direction 
 1. **Walking skeleton (about a weekend).** Vite and TypeScript project, PixiJS canvas, a hero that click-moves around a hand-made room with placeholder art, one monster that chases and can be killed. Done when: you can walk up to a monster and kill it in the browser.
 2. **Generated dungeon (a few evenings).** Seeded room-and-corridor generator, A\* pathfinding, fog and a torch-radius light. Done when: every seed produces a connected map.
 3. **The goal loop (a few evenings).** 3 keys placed in the dungeon, a locked exit, win and lose screens. Done when: a run can be won and restarted.
+
+**3b. Isometric renderer (a few evenings).** Swap the top-down renderer for a 2:1 isometric one using the Kenney tiles and the painted sprites, behind a switch until it works. The simulation does not change. Done when: a full run plays in isometric view with walls, fog, the exit stairs and click-to-move working, and the top-down renderer is deleted. Plan: `docs/ISOMETRIC-PLAN.md`.
+
 4. **Loot (a few evenings).** Item drops with rarity and prefix/suffix modifiers, inventory grid, equipment slots, stats that change combat. Done when: a better sword visibly kills faster.
 5. **Content and feel (open-ended, time-boxed).** About 5 monster types, sound effects, hit feedback, balance pass for a 15-minute run, touch controls. Done when: a stranger can play a full run on a phone.
 6. **Ship.** Static deploy to a public URL.
@@ -93,12 +96,34 @@ Ideas that are wanted but wait for a later milestone. Nothing here gets built be
 | --- | --- |
 | Sound and a visual flash when a key is picked up or the exit opens | Milestone 5 (game feel) |
 
+## Decision records
+
+### Dec 16, 2026: isometric view replaces top-down 2D
+
+**Decision.** Draw the dungeon in a 2:1 isometric projection: Kenney tiles for the environment, painted sprites for the hero and monsters.
+
+**Why.**
+
+- It is the look we want for the game.
+- The painted sprites are already drawn at a three-quarter angle that fits an isometric floor. We flip one static sprite for left and right instead of sourcing 8 directions, which was the reason we chose top-down at first.
+- The simulation is separate from rendering, so only the renderer and pointer picking change. Grid, pathing, combat and tests stay as they are.
+
+**Consequences.**
+
+- Depth sorting: things further back are drawn first, so walls and creatures overlap correctly.
+- Click-to-tile picking needs the inverse projection (screen to grid). A click on a tall sprite has to count as a click on that monster.
+- Sprites are anchored at their feet, not their centre.
+- Wall pieces have to be chosen per tile with the right rotation (N/E/S/W) for walls, corners and the exit stairs.
+- Walls in front of the hero can hide them.
+- There is a style gap between the clean Kenney tiles and the painted sprites (see risks).
+
 ## Risks and open questions
 
 | Risk | Mitigation |
 | --- | --- |
 | Scope creep: every game idea grows | The scope list above is the contract; new ideas go to a parking lot until milestone 5 is done |
 | Art style drifts between AI-generated sprites | Start from one CC0 pack; generate only what it lacks, with one fixed prompt style |
+| Style gap: painted AI sprites look out of place on clean Kenney tiles | Soft shadow under every creature and a shared tint from the torch light; judge it in the browser early in the isometric milestone. Fallback: the pack's own 8-direction character for the hero |
 | Combat feels flat | Budget time for hit feedback and sound in milestone 5; it matters more than extra monsters |
 | Dungeon generator makes unwinnable maps | Automated connectivity test on many seeds in milestone 2 |
 | Side project stalls | Every milestone is shippable, so stopping early still leaves a playable game |
@@ -106,6 +131,6 @@ Ideas that are wanted but wait for a later milestone. Nothing here gets built be
 **Open questions**
 
 - [ ] Final name for the game
-- [ ] Which art pack to start from (check licences before use)
+- [x] Which art pack to start from: Kenney "Isometric Miniature Dungeon" (CC0), see the Art row above
 - [ ] Dark gothic tone, or a lighter and funnier look
 - [ ] Where to host: GitHub Pages, Netlify or similar
