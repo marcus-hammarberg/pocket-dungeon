@@ -78,7 +78,7 @@ describe('generateDungeon', () => {
 
   it('rejects settings where rooms cannot fit', () => {
     expect(() => generateDungeon(1, { ...dungeon, width: 10, height: 10 })).toThrow(/roomSize/)
-    expect(() => generateDungeon(1, { ...dungeon, maxRooms: 4 })).toThrow(/room/)
+    expect(() => generateDungeon(1, { ...dungeon, maxRooms: 4 })).toThrow(/need 5/)
   })
 })
 

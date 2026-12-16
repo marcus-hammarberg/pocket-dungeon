@@ -70,7 +70,8 @@ export function farthestRoom(room: Room, rooms: Rect[], from: Vec): number {
 /**
  * Rooms and corridors: place random non-overlapping rooms, then join each room to the
  * previous one with an L-shaped corridor, so every room is reachable by construction.
- * The hero starts in the first room; monsters spawn in the others. The exit is in the room farthest to walk; keys are in three other rooms.
+ * The hero starts in the first room; monsters spawn in the others.
+ * The exit is in the room farthest to walk; keys are in three other rooms.
  */
 export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; rooms: Rect[] } {
   if (o.roomSize.min < 1 || o.roomSize.max > Math.min(o.width, o.height) - 2) {
