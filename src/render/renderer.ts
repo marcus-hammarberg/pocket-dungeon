@@ -1,7 +1,8 @@
 import { Application, Container, Graphics, Text } from 'pixi.js'
 import type { Vec, World } from '../sim/types'
-import { atExit, isLit, keysHeld } from '../sim/world'
+import { isLit } from '../sim/world'
 import { TILE, VIEW_TILES } from './config'
+import { hudText } from './hud'
 
 // ponytail: coloured shapes and a hard-edged torch. Sprites and a soft light falloff come in milestone 5.
 const COLOR = {
@@ -103,9 +104,7 @@ export function createRenderer(app: Application, seed: number) {
     drawMap(w)
     drawItems(w)
     drawUnits(w)
-    const keys = `${keysHeld(w)}/${w.room.keys.length}`
-    const locked = w.status === 'playing' && atExit(w) && w.keys.length > 0 ? ` · Exit locked: ${keys} keys` : ''
-    hud.text = `Seed ${seed} · HP ${Math.ceil(Math.max(0, w.hero.hp))} / ${w.hero.stats.maxHp} · Keys ${keys}${locked}`
+    hud.text = hudText(w, seed)
   }
 
   function toWorld(screen: Vec): Vec {

@@ -1,6 +1,8 @@
 import { Application } from 'pixi.js'
 import dungeon from './content/dungeon.json'
 import units from './content/units.json'
+import { loadArt } from './render/assets'
+import { createIsoRenderer } from './render/iso-renderer'
 import { createRenderer } from './render/renderer'
 import { generateDungeon } from './sim/generate'
 import type { Command, World } from './sim/types'
@@ -27,7 +29,11 @@ await app.init({ resizeTo: window, background: '#000000', antialias: true })
 document.body.appendChild(app.canvas)
 
 const world = createWorld(generateDungeon(seed, dungeon).room, units.hero, units.grunt)
-const renderer = createRenderer(app, seed)
+// ?view=iso tries the isometric renderer while it is being built; top-down stays the default until it works.
+const renderer =
+  new URL(location.href).searchParams.get('view') === 'iso'
+    ? createIsoRenderer(app, seed, await loadArt(), world)
+    : createRenderer(app, seed)
 const pending: Command[] = []
 const end = document.querySelector<HTMLDialogElement>('#end')!
 // Escape would close the dialog and leave a frozen game behind it.
