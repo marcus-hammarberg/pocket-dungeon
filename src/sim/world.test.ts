@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { distance } from './movement'
 import { parseRoom } from './room'
 import { GRUNT, HERO, SWORD, run } from './test-fixtures'
-import type { ItemSpec, World } from './types'
-import { atExit, createWorld, isLit, keysHeld, step, unitAt } from './world'
+import { makeItem } from './item'
+import type { ArmourItem, ItemSpec, World } from './types'
+import { atExit, bagFullHere, command, createWorld, isLit, keysHeld, maxHp, step, unitAt } from './world'
 
 const OPEN = parseRoom(['##########', '#H.......#', '#........#', '##########'])
 const FAR_MONSTER = parseRoom(['##########', '#H...M...#', '##########']) // 4 tiles apart, outside aggro 3
@@ -236,19 +237,112 @@ describe('loot', () => {
     expect(w.hero.weapon?.name).toBe('Sword')
   })
 
-  it('a better weapon replaces the held one, which drops on that tile; a worse one stays on the floor', () => {
-    const room = parseRoom(['#######', '#HdS..#', '#######'], { items: { d: 'mace', S: 'sword' } })
-    const w = createWorld(room, HERO, {}, LOOT)
-    run(w, 120, [{ type: 'move', to: { x: 5.5, y: 1.5 } }])
-    expect(w.hero.weapon?.name).toBe('Sword')
-    expect(floor(w)).toEqual([[3.5, 1.5, 'Mace']])
-    run(w, 120, [{ type: 'move', to: { x: 1.5, y: 1.5 } }]) // back over the mace
-    expect(w.hero.weapon?.name).toBe('Sword')
-    expect(floor(w)).toEqual([[3.5, 1.5, 'Mace']])
-  })
-
   it('rejects an item the content does not know', () => {
     const room = parseRoom(['####', '#Hw#', '####'], { items: { w: 'spoon' } })
     expect(() => createWorld(room, HERO, {}, LOOT)).toThrow(/spoon/)
+  })
+})
+
+describe('gear and the bag', () => {
+  const GEAR = {
+    weapons: { sword: SWORD, mace: { name: 'Mace', damage: 20, attackCooldown: 0.8 }, stick: { name: 'Stick', damage: 11, attackCooldown: 0.5 } },
+    armours: { vest: { name: 'Vest', armour: 30 }, coat: { name: 'Coat', armour: 20 }, slab: { name: 'Slab', armour: 90 } },
+    modifiers: { bear: { slot: 'suffix', word: 'of the Bear', effect: 'maxHp', min: 10, max: 25, weight: 1 } },
+  }
+  const item = (spec: string | ItemSpec) => makeItem(typeof spec === 'string' ? { base: spec } : spec, GEAR)
+  const BEAR_COAT = { base: 'coat', suffix: { id: 'bear', value: 20 } }
+  const names = (w: World) => w.hero.bag.map((i) => i?.name ?? null)
+  const floor = (w: World) => w.items.map((i) => i.item.name)
+  /** A hero alone on a corridor, things lying under their feet. */
+  function standingOn(...things: (string | ItemSpec)[]): World {
+    const w = createWorld(parseRoom(['#####', '#H..#', '#####']), HERO, {}, GEAR)
+    w.items = things.map((t) => ({ x: 1.5, y: 1.5, item: item(t) }))
+    step(w, [])
+    return w
+  }
+
+  describe('armour', () => {
+    /** HP a hero wearing `armour` loses to one hit of 10 from an adjacent grunt. */
+    function oneHit(armour?: string): number {
+      const w = createWorld(parseRoom(['#####', '#HM.#', '#####']), HERO, { grunt: { ...GRUNT, damage: 10 } }, GEAR)
+      if (armour) w.hero.armour = item(armour) as ArmourItem
+      while (w.hero.hp === HERO.maxHp && w.tick < 300) step(w, []) // the grunt steps into range, then hits once
+      return HERO.maxHp - w.hero.hp
+    }
+
+    it('takes a percentage off every hit, capped at 60%', () => {
+      expect(oneHit()).toBe(10)
+      expect(oneHit('vest')).toBeCloseTo(7)
+      expect(oneHit('slab')).toBeCloseTo(4)
+    })
+
+    it('raises max HP but not current HP; taking it off clamps HP to the new maximum', () => {
+      const w = standingOn(BEAR_COAT, 'vest')
+      expect(w.hero.armour?.name).toBe('Coat of the Bear')
+      expect([w.hero.hp, maxHp(w.hero)]).toEqual([100, 120])
+      w.hero.hp = 115
+      command(w, { type: 'equip', slot: 0 }) // the vest
+      expect([w.hero.hp, maxHp(w.hero)]).toEqual([100, 100])
+    })
+  })
+
+  describe('smart pickup', () => {
+    it('equips a better weapon and bags the old one; bags a worse one', () => {
+      const w = standingOn('mace')
+      expect(w.hero.weapon?.name).toBe('Mace')
+      w.items = [{ x: 1.5, y: 1.5, item: item('sword') }, { x: 1.5, y: 1.5, item: item('stick') }]
+      step(w, [])
+      expect(w.hero.weapon?.name).toBe('Sword')
+      expect(names(w).slice(0, 3)).toEqual(['Mace', 'Stick', null])
+      expect(w.items).toEqual([])
+    })
+
+    it('wears armour only into an empty slot, and bags the rest', () => {
+      const w = standingOn('vest', 'coat')
+      expect(w.hero.armour?.name).toBe('Vest')
+      expect(names(w)[0]).toBe('Coat')
+    })
+
+    it('with a full bag, leaves things on the floor, but still takes a better weapon and drops the old one', () => {
+      const w = standingOn('mace', 'vest', ...Array(8).fill('stick'), 'coat')
+      expect(names(w)).toEqual(Array(8).fill('Stick'))
+      expect(floor(w)).toEqual(['Coat'])
+      expect(bagFullHere(w)).toBe(true)
+      w.items.push({ x: 1.5, y: 1.5, item: item('sword') })
+      step(w, [])
+      expect(w.hero.weapon?.name).toBe('Sword')
+      expect(floor(w).sort()).toEqual(['Coat', 'Mace'])
+    })
+  })
+
+  describe('bag commands', () => {
+    it('equip swaps the item with the one worn', () => {
+      const w = standingOn('sword', 'mace')
+      command(w, { type: 'equip', slot: 0 })
+      expect(w.hero.weapon?.name).toBe('Mace')
+      expect(names(w)[0]).toBe('Sword')
+    })
+
+    it('drop puts it under the hero, not picked up again until they leave the tile', () => {
+      const w = standingOn('sword', 'mace')
+      command(w, { type: 'drop', slot: 0 })
+      run(w, 10)
+      expect(floor(w)).toEqual(['Mace'])
+      expect(names(w)[0]).toBe(null)
+      run(w, 60, [{ type: 'move', to: { x: 3.5, y: 1.5 } }])
+      run(w, 60, [{ type: 'move', to: { x: 1.5, y: 1.5 } }])
+      expect(floor(w)).toEqual([])
+      expect(names(w)[0]).toBe('Mace')
+    })
+
+    it('ignores an empty, out-of-range or broken slot', () => {
+      const w = standingOn('sword', 'mace')
+      const before = JSON.stringify(w)
+      for (const slot of [1, -1, 8, 0.5, NaN]) {
+        command(w, { type: 'equip', slot })
+        command(w, { type: 'drop', slot })
+      }
+      expect(JSON.stringify(w)).toBe(before)
+    })
   })
 })

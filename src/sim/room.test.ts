@@ -4,7 +4,7 @@ import items from '../content/items.json'
 import units from '../content/units.json'
 import { dps, makeItem } from './item'
 import { findPath } from './path'
-import type { ItemSpec } from './types'
+import type { ItemSpec, WeaponItem } from './types'
 import { isWall, parseRoom } from './room'
 import { createWorld } from './world'
 
@@ -62,16 +62,21 @@ describe('the shipped test level (?level=test)', () => {
   })
 
   it('shows every rarity: a Plain dagger on the floor, a Fine drop from the spider, a Rare from the zombie, each better than the last', () => {
-    const made = (spec: ItemSpec) => makeItem(spec, items)
-    const drop = (kind: string) => made(room.monsterSpawns.find((m) => m.kind === kind)!.drop!)
-    expect(room.items.map((i) => made(i.item).name)).toEqual(['Dagger'])
-    expect(room.monsterSpawns.filter((m) => m.drop)).toHaveLength(2)
-    const [dagger, fine, rare] = [made(room.items[0].item), drop('spider'), drop('zombie')]
-    expect([dagger.rarity, fine.rarity, rare.rarity]).toEqual(['plain', 'fine', 'rare'])
+    const weapon = (spec: ItemSpec) => makeItem(spec, items) as WeaponItem
+    const drop = (kind: string) => room.monsterSpawns.find((m) => m.kind === kind)!.drop!
+    const [dagger, fine, rare] = [weapon(room.items[0].item), weapon(drop('spider')), weapon(drop('zombie'))]
+    expect([dagger.name, dagger.rarity, fine.rarity, rare.rarity]).toEqual(['Dagger', 'plain', 'fine', 'rare'])
     expect(rare.name).toBe('Honed Mace of Wasps')
     expect(dps(dagger)).toBeGreaterThan(dps(units.hero))
     expect(dps(fine)).toBeGreaterThan(dps(dagger))
     expect(dps(rare)).toBeGreaterThan(dps(fine))
+  })
+
+  it('has a Padded vest on the floor and a slime that drops a Leather coat of the Bear', () => {
+    const names = (specs: ItemSpec[]) => specs.map((s) => makeItem(s, items).name)
+    expect(names(room.items.map((i) => i.item))).toEqual(['Dagger', 'Padded vest'])
+    expect(names(room.monsterSpawns.flatMap((m) => m.drop ?? []))).toContain('Leather coat of the Bear')
+    expect(room.monsterSpawns.filter((m) => m.drop)).toHaveLength(3)
   })
 
   it('can reach every key and the exit from the hero spawn', () => {

@@ -132,14 +132,14 @@ Things in the game that still draw as placeholders. Each gets a manifest id in `
 | Key (on the floor) | Gold diamond drawn in code (`iso-renderer.ts`, `drawFloor`) | Milestone 3 (done) |
 | Weapon on the floor | Sliver drawn in code (`iso-renderer.ts`, `drawFloor`), tinted by rarity; the same shape for every weapon, so the old weapon dropped on pickup looks like the new one never left | Milestone 4a |
 | Weapon icons (dagger, short sword, mace, war axe) | The name as text, in the HUD and (from 4c) the bag screen. One small sprite per weapon could also replace the floor sliver and tell weapons apart there | Milestone 4c (inventory) |
-| Armour on the floor | Not built yet. Plan: a shape drawn in code, unlike the weapon sliver, tinted by rarity | Milestone 4c |
-| Armour icons: padded vest, leather coat, chain shirt | The name as text (planned for 4c) | Milestone 4c (inventory) |
-| Bag screen: panel, bag button (touch), bag cells, weapon and armour slot frames | Plain HTML overlay with text and buttons (planned for 4c) | Milestone 5 (feel) |
-| Empty-slot silhouettes (a weapon outline, an armour outline) | A dimmed empty box (planned for 4c) | Milestone 4c |
-| Rarity frame or glow behind an icon (Plain, Fine, Rare) | The item name in its rarity colour (planned for 4c) | Milestone 4c |
+| Armour on the floor | Oval drawn in code (`iso-renderer.ts`, `drawFloor`), tinted by rarity; the same for every armour | Milestone 4c |
+| Armour icons: padded vest, leather coat, chain shirt | The name as text, in the HUD and the bag screen | Milestone 4c (inventory) |
+| Bag screen: panel, bag button (touch), bag cells, weapon and armour slot frames | Plain HTML `<dialog>` and buttons (`index.html`, `bag-screen.ts`) | Milestone 5 (feel) |
+| Empty-slot silhouettes (a weapon outline, an armour outline) | Dimmed text: "Empty", "Bare hands", "No armour" | Milestone 4c |
+| Rarity frame or glow behind an icon (Plain, Fine, Rare) | The item name in its rarity colour (`RARITY_COLOR`, now in `config.ts`) | Milestone 4c |
 | Hero wearing armour | The painted hero sprite never changes; armour does not show on the hero | Not planned; one sprite per armour would be a lot of art |
 | HUD | Plain text lines (`hud.ts`): seed, HP and keys; the weapon, tinted by rarity; from 4c also the armour and a "Bag full" message. Wants HP and armour bars, small weapon and armour icons, a styled message | Milestone 5 (feel) |
-| Rarity look (Plain, Fine, Rare) | Colour constants in code (`iso-renderer.ts`, `RARITY_COLOR`): steel, green, violet | Milestone 5 (feel) |
+| Rarity look (Plain, Fine, Rare) | Colour constants in code (`config.ts`, `RARITY_COLOR`): steel, green, violet | Milestone 5 (feel) |
 | Win and lose screen | Plain HTML `<dialog>` in `index.html` | Milestone 5 (feel) |
 | Sound effects: hit, monster death, key pickup, exit opening, weapon and armour pickup, equip, inventory open and close, a hit soaked by armour | None; the game is silent. Source: Kenney or Freesound (see Audio above) | Milestone 5 (feel) |
 

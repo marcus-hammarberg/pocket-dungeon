@@ -1,9 +1,9 @@
 import { Application, Container, Graphics, Sprite, Text } from 'pixi.js'
-import type { Rarity, Unit, Vec, World } from '../sim/types'
-import { isLit } from '../sim/world'
+import type { Unit, Vec, World } from '../sim/types'
+import { isLit, maxHp } from '../sim/world'
 import type { Art, SpriteArt, SpriteId } from './assets'
-import { HP_BAR, ISO_VIEW_TILES, SHADOW_ALPHA, TILE_H, TILE_W } from './config'
-import { hudText, weaponText } from './hud'
+import { HP_BAR, ISO_VIEW_TILES, RARITY_COLOR, SHADOW_ALPHA, TILE_H, TILE_W } from './config'
+import { armourText, hudText, weaponText } from './hud'
 import { RANK, depthKey, gridToScreen, screenToGrid } from './iso'
 import decor from '../content/decor.json'
 import { pickPieces } from './tiles'
@@ -13,12 +13,6 @@ const FOG_TINT = 0x4a4a5a
 /** The exit stairs while keys are missing. */
 const LOCKED_TINT = 0x9a9a9a
 const KEY_COLOR = { lit: 0xf0c419, seen: 0x6e5a12 }
-/** Placeholder rarity colours, for the floor sliver and the HUD weapon line. Gold is kept for keys. */
-const RARITY_COLOR: Record<Rarity, { lit: number; seen: number }> = {
-  plain: { lit: 0xc8d0d8, seen: 0x4a5058 },
-  fine: { lit: 0x5fd35f, seen: 0x245224 },
-  rare: { lit: 0xb57bff, seen: 0x43295f },
-}
 
 /** One creature on screen: shadow, sprite and HP bar, positioned at its feet. */
 interface CreatureView {
@@ -41,11 +35,13 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
   const flat = new Graphics()
   const standing = new Container({ sortableChildren: true })
   scene.addChild(floors, flat, standing)
-  const hud = new Text({ text: '', style: { fill: 0xffffff, fontSize: 18, fontFamily: 'sans-serif' } })
-  hud.position.set(12, 12)
-  const weaponHud = new Text({ text: '', style: { fill: 0xffffff, fontSize: 18, fontFamily: 'sans-serif' } })
-  weaponHud.position.set(12, 36)
-  app.stage.addChild(scene, hud, weaponHud)
+  /** Status, weapon and armour lines, top-left; the last two tinted by rarity. */
+  const [hud, weaponHud, armourHud] = [0, 1, 2].map((row) => {
+    const line = new Text({ text: '', style: { fill: 0xffffff, fontSize: 18, fontFamily: 'sans-serif' } })
+    line.position.set(12, 12 + row * 24)
+    return line
+  })
+  app.stage.addChild(scene, hud, weaponHud, armourHud)
 
   const { room } = w
   /** The static map, built once per run: every piece with the cell index it takes its fog from. */
@@ -92,18 +88,27 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     }
   }
 
-  /** Keys and weapons have no art yet: a gold diamond and a long sliver in the rarity's colour on the floor, shown once explored. */
+  /**
+   * Keys and items have no art yet: a gold diamond for a key; for an item, in its rarity's colour, a long sliver
+   * (weapon) or an oval (armour). Shown once explored.
+   */
   function drawFloor(w: World): void {
     flat.clear()
     for (const it of w.items) {
       if (!w.explored[Math.floor(it.y) * room.width + Math.floor(it.x)]) continue
+      const color = RARITY_COLOR[it.item.rarity][isLit(w, it) ? 'lit' : 'seen']
+      if (it.item.kind === 'armour') {
+        const c = gridToScreen(it)
+        flat.ellipse(c.x, c.y, TILE_W * 0.16, TILE_H * 0.16).fill(color)
+        continue
+      }
       const corners = [
         { x: it.x - 0.3, y: it.y - 0.3 },
         { x: it.x + 0.05, y: it.y - 0.05 },
         { x: it.x + 0.3, y: it.y + 0.3 },
         { x: it.x - 0.05, y: it.y + 0.05 },
       ].map(gridToScreen)
-      flat.poly(corners.flatMap((p) => [p.x, p.y])).fill(RARITY_COLOR[it.item.rarity][isLit(w, it) ? 'lit' : 'seen'])
+      flat.poly(corners.flatMap((p) => [p.x, p.y])).fill(color)
     }
     for (const k of w.keys) {
       if (!w.explored[Math.floor(k.y) * room.width + Math.floor(k.x)]) continue
@@ -163,7 +168,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
         .clear()
         .rect(-barW / 2, top - HP_BAR.gap, barW, HP_BAR.height)
         .fill(0x000000)
-        .rect(-barW / 2, top - HP_BAR.gap, (barW * Math.max(0, u.hp)) / u.stats.maxHp, HP_BAR.height)
+        .rect(-barW / 2, top - HP_BAR.gap, (barW * Math.max(0, u.hp)) / maxHp(u), HP_BAR.height)
         .fill(0x5cb85c)
     }
     for (const [id, v] of creatures) {
@@ -184,6 +189,8 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     hud.text = hudText(w, seed)
     weaponHud.text = weaponText(w)
     weaponHud.tint = w.hero.weapon ? RARITY_COLOR[w.hero.weapon.rarity].lit : 0xffffff
+    armourHud.text = armourText(w)
+    armourHud.tint = w.hero.armour ? RARITY_COLOR[w.hero.armour.rarity].lit : 0xffffff
   }
 
   function toWorld(screen: Vec): Vec {

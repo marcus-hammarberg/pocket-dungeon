@@ -3,13 +3,14 @@ import dungeon from './content/dungeon.json'
 import items from './content/items.json'
 import units from './content/units.json'
 import { loadArt } from './render/assets'
+import { renderBag } from './render/bag-screen'
 import { createIsoRenderer } from './render/iso-renderer'
 import testLevel from './content/test-level.json'
 import { generateDungeon } from './sim/generate'
 import { rollDrops } from './sim/loot'
 import { parseRoom } from './sim/room'
 import type { Command, World } from './sim/types'
-import { TICKS_PER_SECOND, createWorld, keysHeld, step, unitAt } from './sim/world'
+import { TICKS_PER_SECOND, command, createWorld, keysHeld, step, unitAt } from './sim/world'
 
 const TICK_MS = 1000 / TICKS_PER_SECOND
 /** After a stalled or hidden tab, don't fast-forward minutes of game in one frame. */
@@ -49,6 +50,28 @@ end.querySelector('#new')!.addEventListener('click', () => {
   location.assign(url)
 })
 
+// The bag pauses the game while open. Its commands apply at once, which is the same as at the start of the next
+// tick: no tick runs in between.
+const bag = document.querySelector<HTMLDialogElement>('#bag')!
+function showBag(): void {
+  renderBag(bag, world, (c) => {
+    command(world, c)
+    showBag()
+  })
+}
+function toggleBag(): void {
+  if (bag.open) bag.close()
+  else if (world.status === 'playing') {
+    showBag()
+    bag.showModal()
+  }
+}
+document.querySelector('#bag-button')!.addEventListener('click', toggleBag)
+bag.querySelector('#bag-close')!.addEventListener('click', () => bag.close())
+addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() === 'i' && !e.repeat) toggleBag() // Esc closes it too: the dialog does that itself
+})
+
 /** Shows the win or loss screen. The run time comes from sim ticks, not the clock. */
 function showEnd(w: World): void {
   const secs = Math.floor(w.tick / TICKS_PER_SECOND)
@@ -75,7 +98,8 @@ app.stage.on('pointerdown', (e) => {
 // Fixed timestep: the sim always advances in whole ticks, however fast the screen refreshes.
 let acc = 0
 app.ticker.add((ticker) => {
-  acc += Math.min(ticker.deltaMS, MAX_FRAME_MS)
+  // Paused: no time builds up, so closing the bag doesn't fast-forward.
+  acc = bag.open ? 0 : acc + Math.min(ticker.deltaMS, MAX_FRAME_MS)
   while (acc >= TICK_MS) {
     step(world, pending.splice(0))
     acc -= TICK_MS

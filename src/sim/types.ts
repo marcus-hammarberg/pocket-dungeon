@@ -7,8 +7,12 @@ export interface Vec {
 export type Command =
   | { type: 'move'; to: Vec }
   | { type: 'attack'; targetId: number }
+  /** Swap the item in that bag slot with the one worn in its slot. */
+  | { type: 'equip'; slot: number }
+  /** Put the item in that bag slot on the floor under the hero. */
+  | { type: 'drop'; slot: number }
 
-export type Order = Command | { type: 'idle' }
+export type Order = Extract<Command, { type: 'move' | 'attack' }> | { type: 'idle' }
 
 /** Where a monster starts and what it is: a key of the monster stats passed to createWorld. */
 export interface MonsterSpawn extends Vec {
@@ -31,7 +35,7 @@ export interface Mod {
   value: number
 }
 
-/** A rolled item as data: a base weapon (items.json `weapons` key) and up to one prefix and one suffix. */
+/** A rolled item as data: a base (a key of items.json `weapons` or `armours`) and up to one prefix and one suffix. */
 export interface ItemSpec {
   base: string
   prefix?: Mod
@@ -41,11 +45,32 @@ export interface ItemSpec {
 /** Derived from the modifier count, never stored apart: 0 plain, 1 fine, 2 rare. */
 export type Rarity = 'plain' | 'fine' | 'rare'
 
-/** A built item (makeItem): its name and effective numbers, modifiers included. */
-export interface Item extends ItemStats {
+/** A base armour (items.json `armours`). */
+export interface ArmourStats {
+  name: string
+  /** Percent taken off every hit (capped in combat). */
+  armour: number
+}
+
+interface BuiltItem {
   spec: ItemSpec
   rarity: Rarity
+  name: string
 }
+
+/** A built weapon (makeItem): its effective numbers, modifiers included. */
+export interface WeaponItem extends BuiltItem, ItemStats {
+  kind: 'weapon'
+}
+
+/** A built armour (makeItem): armour percent and the max HP its modifiers add. */
+export interface ArmourItem extends BuiltItem {
+  kind: 'armour'
+  armour: number
+  maxHp: number
+}
+
+export type Item = WeaponItem | ArmourItem
 
 /** An item lying on the floor at the start, as a spec (hand-made or generated). */
 export interface RoomItem extends Vec {
@@ -55,6 +80,8 @@ export interface RoomItem extends Vec {
 /** An item lying on the floor during play. */
 export interface FloorItem extends Vec {
   item: Item
+  /** Dropped by the hero from the bag: not picked up again until they have left its tile. */
+  wait?: true
 }
 
 /** Furniture on one tile. It blocks the tile: `walls` is true there too. */
@@ -122,7 +149,11 @@ export interface Unit {
   /** Monsters only: the item dropped on death. */
   drop?: Item
   /** Hero only: the equipped weapon, or null for bare hands. */
-  weapon: Item | null
+  weapon: WeaponItem | null
+  /** Hero only: the worn armour, or null. */
+  armour: ArmourItem | null
+  /** Hero only: BAG_SIZE slots, null where empty. Empty for monsters. */
+  bag: (Item | null)[]
 }
 
 export interface World {

@@ -1,14 +1,16 @@
 import { weighted } from './generate'
-import { dps, RARITIES, type ItemContent, type ModifierDef } from './item'
+import { dps, EFFECTS, RARITIES, type ItemContent, type ModifierDef } from './item'
 import { createRng, type Rng } from './rng'
-import type { ItemSpec, ItemStats, Mod, Room, UnitStats } from './types'
+import type { ArmourStats, ItemSpec, ItemStats, Mod, Room, UnitStats } from './types'
 
 /** Its own random stream, so loot-table edits never shift the map, and map edits only reshuffle loot. */
 const LOOT_SALT = 0x10075a17
 
-/** items.json: weighted base weapons, rarity weights (`plain`, `fine`, `rare`) and modifiers. */
+/** items.json: kind weights (`weapon`, `armour`), weighted bases of each kind, rarity weights (`plain`, `fine`, `rare`) and modifiers. */
 export interface LootTable extends ItemContent {
+  kinds: Record<string, number>
   weapons: Record<string, ItemStats & { weight: number }>
+  armours: Record<string, ArmourStats & { weight: number }>
   rarities: Record<string, number>
   modifiers: Record<string, ModifierDef>
 }
@@ -26,17 +28,23 @@ export function rollDrops(room: Room, seed: number, hero: UnitStats, monsters: R
   const upgrades = Object.fromEntries(Object.entries(items.weapons).filter(([, w]) => dps(w) > dps(hero)))
   const hasUpgrade = room.monsterSpawns.some((m) => m.drop && m.drop.base in upgrades)
   if (hasUpgrade || room.monsterSpawns.length === 0 || Object.keys(upgrades).length === 0) return
-  room.monsterSpawns[rng.int(0, room.monsterSpawns.length - 1)].drop = rollItem(rng, { ...items, weapons: upgrades })
+  room.monsterSpawns[rng.int(0, room.monsterSpawns.length - 1)].drop = rollItem(rng, { ...items, kinds: { weapon: 1 }, weapons: upgrades })
 }
 
-/** A base by weight, then a rarity by weight: Fine gets one modifier of any slot, Rare a prefix and a suffix. */
+/**
+ * A kind by weight, a base of that kind by weight, then a rarity by weight: Fine gets one modifier of either slot,
+ * Rare a prefix and a suffix; only modifiers whose effect fits the kind.
+ */
 function rollItem(rng: Rng, items: LootTable): ItemSpec {
-  const base = weighted(rng, Object.fromEntries(Object.entries(items.weapons).map(([id, w]) => [id, w.weight])))
+  const kind = weighted(rng, items.kinds)
+  if (kind !== 'weapon' && kind !== 'armour') throw new Error(`Unknown item kind '${kind}'`)
+  const bases = kind === 'weapon' ? items.weapons : items.armours
+  const base = weighted(rng, Object.fromEntries(Object.entries(bases).map(([id, b]) => [id, b.weight])))
   const rarity = weighted(rng, items.rarities)
   const mods = (RARITIES as string[]).indexOf(rarity)
   if (mods < 0) throw new Error(`Unknown rarity '${rarity}'`)
   const roll = (slot?: string): [string, Mod] => {
-    const pool = Object.entries(items.modifiers).filter(([, m]) => !slot || m.slot === slot)
+    const pool = Object.entries(items.modifiers).filter(([, m]) => EFFECTS[kind].includes(m.effect) && (!slot || m.slot === slot))
     const id = weighted(rng, Object.fromEntries(pool.map(([id, m]) => [id, m.weight])))
     const def = items.modifiers[id]
     return [def.slot, { id, value: rng.int(def.min, def.max) }]

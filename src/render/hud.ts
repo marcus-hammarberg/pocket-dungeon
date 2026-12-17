@@ -1,15 +1,27 @@
-import type { World } from '../sim/types'
-import { atExit, keysHeld } from '../sim/world'
+import type { Item, ItemStats, World } from '../sim/types'
+import { atExit, bagFullHere, keysHeld, maxHp } from '../sim/world'
 
 /** The status line shown top-left. */
 export function hudText(w: World, seed: number): string {
   const keys = `${keysHeld(w)}/${w.room.keys.length}`
   const locked = w.status === 'playing' && atExit(w) && w.keys.length > 0 ? ` · Exit locked: ${keys} keys` : ''
-  return `Seed ${seed} · HP ${Math.ceil(Math.max(0, w.hero.hp))} / ${w.hero.stats.maxHp} · Keys ${keys}${locked}`
+  const full = bagFullHere(w) ? ' · Bag full' : ''
+  return `Seed ${seed} · HP ${Math.ceil(Math.max(0, w.hero.hp))} / ${maxHp(w.hero)} · Keys ${keys}${locked}${full}`
 }
 
 /** The weapon line under it, tinted by rarity in the renderer: name and effective numbers. */
 export function weaponText(w: World): string {
-  const { name, damage, attackCooldown } = w.hero.weapon ?? { name: 'Bare hands', ...w.hero.stats }
-  return `${name} · ${damage} dmg / ${attackCooldown} s`
+  const { damage, attackCooldown } = w.hero.stats
+  return itemText(w.hero.weapon ?? { kind: 'weapon', name: 'Bare hands', damage, attackCooldown })
+}
+
+/** The armour line, tinted the same way. */
+export function armourText(w: World): string {
+  return w.hero.armour ? itemText(w.hero.armour) : 'No armour'
+}
+
+/** An item's name and numbers, as the HUD and the bag screen show them. */
+export function itemText(item: Item | (ItemStats & { kind: 'weapon' })): string {
+  if (item.kind === 'weapon') return `${item.name} · ${item.damage} dmg / ${item.attackCooldown} s`
+  return `${item.name} · ${item.armour}% armour${item.maxHp ? ` · +${item.maxHp} HP` : ''}`
 }
