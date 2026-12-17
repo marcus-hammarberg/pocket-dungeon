@@ -3,7 +3,6 @@ import dungeon from './content/dungeon.json'
 import units from './content/units.json'
 import { loadArt } from './render/assets'
 import { createIsoRenderer } from './render/iso-renderer'
-import { createRenderer } from './render/renderer'
 import testLevel from './content/test-level.json'
 import { generateDungeon } from './sim/generate'
 import { parseRoom } from './sim/room'
@@ -34,12 +33,7 @@ document.body.appendChild(app.canvas)
 const testing = new URL(location.href).searchParams.get('level') === 'test'
 const room = testing ? parseRoom(testLevel.tiles, testLevel) : generateDungeon(seed, dungeon).room
 const world = createWorld(room, units.hero, units.monsters)
-// Isometric is the default; ?view=top keeps the old top-down renderer for one more commit, as the rollback path.
-const iso =
-  new URL(location.href).searchParams.get('view') === 'top'
-    ? undefined
-    : createIsoRenderer(app, seed, await loadArt(), world)
-const renderer = iso ?? createRenderer(app, seed)
+const renderer = createIsoRenderer(app, seed, await loadArt(), world)
 const pending: Command[] = []
 const end = document.querySelector<HTMLDialogElement>('#end')!
 // Escape would close the dialog and leave a frozen game behind it.
@@ -69,8 +63,8 @@ app.stage.eventMode = 'static'
 app.stage.hitArea = app.screen
 app.stage.on('pointerdown', (e) => {
   const p = renderer.toWorld(e.global)
-  // In isometric a click on a monster's body counts; otherwise (and in top-down) the ground point decides.
-  const spriteHit = iso?.monsterAt(e.global, world)
+  // A click on a monster's body counts; otherwise the ground point decides.
+  const spriteHit = renderer.monsterAt(e.global, world)
   const target = world.monsters.find((m) => m.id === spriteHit) ?? unitAt(world, p)
   pending.push(target ? { type: 'attack', targetId: target.id } : { type: 'move', to: p })
 })

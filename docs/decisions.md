@@ -82,7 +82,7 @@ Each milestone ends with something playable, so we can stop or change direction 
 2. **Generated dungeon (a few evenings).** Seeded room-and-corridor generator, A\* pathfinding, fog and a torch-radius light. Done when: every seed produces a connected map.
 3. **The goal loop (a few evenings).** 3 keys placed in the dungeon, a locked exit, win and lose screens. Done when: a run can be won and restarted.
 
-**3b. Isometric renderer (a few evenings).** Swap the top-down renderer for a 2:1 isometric one using the Kenney tiles and the painted sprites, behind a switch until it works. The simulation does not change. Done when: a full run plays in isometric view with walls, fog, the exit stairs and click-to-move working, and the top-down renderer is deleted. Plan: `docs/ISOMETRIC-PLAN.md`.
+**3b. Isometric renderer (a few evenings).** Swap the top-down renderer for a 2:1 isometric one using the Kenney tiles and the painted sprites, behind a switch until it works. The simulation does not change. Done when: a full run plays in isometric view with walls, fog, the exit stairs and click-to-move working, and the top-down renderer is deleted. Plan: `docs/ISOMETRIC-PLAN.md`. **Done Dec 17, 2026.**
 
 4. **Loot (a few evenings).** Item drops with rarity and prefix/suffix modifiers, inventory grid, equipment slots, stats that change combat. Done when: a better sword visibly kills faster.
 5. **Content and feel (open-ended, time-boxed).** About 5 monster types (done early, Dec 17: see below), sound effects, hit feedback, balance pass for a 15-minute run, touch controls. Done when: a stranger can play a full run on a phone.

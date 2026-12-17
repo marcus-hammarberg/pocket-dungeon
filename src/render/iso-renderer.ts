@@ -84,7 +84,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     }
   }
 
-  /** Keys have no art yet: a gold diamond on the floor, shown once explored, as in top-down. */
+  /** Keys have no art yet: a gold diamond on the floor, shown once explored. */
   function drawKeys(w: World): void {
     flat.clear()
     for (const k of w.keys) {
@@ -121,7 +121,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     return view
   }
 
-  /** The hero always; monsters only while lit, as in top-down. Dead monsters' views are dropped. */
+  /** The hero always; monsters only while lit. Dead monsters' views are dropped. */
   function drawCreatures(w: World): void {
     const shown = new Set<number>()
     for (const u of [w.hero, ...w.monsters]) {
