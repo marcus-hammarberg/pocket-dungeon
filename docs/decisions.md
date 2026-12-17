@@ -96,7 +96,10 @@ Each milestone ends with something playable, so we can stop or change direction 
      - **Item shape:** `{ base, prefix?, suffix? }`, each modifier `{ id, value }`; rarity is derived from the count (0 Plain, 1 Fine, 2 Rare), never stored. One `makeItem(spec, content)` builds name, rarity and effective stats; `rollDrops`, `parseRoom` and tests all use it. Level JSON takes a string (a Plain item, so existing legends still work) or a spec object.
      - **Smoke-test level shows all three tiers:** the Plain dagger by the hero, a Fine Grim short sword from the spider, a Rare Honed Mace of Wasps from the zombie.
      - **Done when:** in `?level=test` the HUD weapon line goes white, green, violet within 30 seconds, and these tests pass: a Rare mace kills in fewer ticks than a Plain one; `makeItem` gives the expected name and stats for a fixed spec (honed 5 + wasps 20 on a mace: "Honed Mace of Wasps", 25 damage, 0.64 s); across 300 seeds every rolled value is in its range and all three tiers appear (no exact-odds check); the smoke level's zombie drop is that Rare mace. Existing loot tests stay green. Colours and HUD are checked by eye.
-   - **4c. Inventory and slots.** Inventory grid, equipment slots, a screen to swap gear; potions and the 1–8 belt here or in milestone 5.
+   - **4c. Inventory and slots.** Inventory grid, equipment slots, a screen to swap gear; potions and the 1–8 belt here or in milestone 5. Being grilled (Dec 17, 2026):
+     - **Two slots: weapon and armour.** Armour is a second item kind with one stat, `armour`, a percentage: 20 means hits do 20% less, capped at 60% so the hero always takes real damage. (Flat reduction was tried on paper and rejected: monsters hit for 1–4, so 3 armour made every hit 1 and left no room for tiers.) It uses the same tiers and prefix/suffix system, with its own modifiers; hero-stat modifiers (e.g. max HP) arrive here. Not the genre's full set (head, hands, rings, amulet, shield): too much content and UI for a 15-minute run.
+     - **Armour bases:** Padded vest 10% (weight 4), Leather coat 20% (3), Chain shirt 30% (2). **Armour modifiers:** prefix Sturdy, +5% to +15% armour; suffix of the Bear, +10 to +25 max HP (the first hero-stat modifier). A Rare chain shirt tops out at 45%. A monster drops one item; weapon or armour is picked by weights in `items.json`.
+     - *Open:* inventory shape (grid or list, size, what happens when full); how pickup works once there is a choice (auto-equip, or into the bag); the screen on mouse and touch; potions here or in milestone 5; the parking-lot items aimed at 4c.
 5. **Content and feel (open-ended, time-boxed).** About 5 monster types (done early, Dec 17: see below), sound effects, hit feedback, balance pass for a 15-minute run, touch controls. Done when: a stranger can play a full run on a phone.
 6. **Ship.** Static deploy to a public URL.
 
@@ -111,6 +114,7 @@ Ideas that are wanted but wait for a later milestone. Nothing here gets built be
 | Negative ("cursed") modifiers, e.g. a rusty weapon that hits harder but slower | 4c, once the player chooses what to keep |
 | Modifier words that grow with the rolled value (Honed, Keen, Razor) | After 4b, data only |
 | Names or tooltips on floor items when hovered | 4c (inventory) |
+| Chests: the hero hits a closed chest to open it, and it spills armour, a weapon or a key onto the floor. Kenney has `chestClosed_*` and `chestOpen_*` in all four facings, not yet in `assets.json`. Contents rolled at generation from the loot stream, like drops; a chest blocks its tile like a prop. To grill: keys always or sometimes in chests (changes the goal loop and `generate.test.ts`), one hit or hit points, empty chests | 4d, right after 4c (loot is in scope) |
 
 ## Missing assets
 
@@ -121,10 +125,16 @@ Things in the game that still draw as placeholders. Each gets a manifest id in `
 | Key (on the floor) | Gold diamond drawn in code (`iso-renderer.ts`, `drawFloor`) | Milestone 3 (done) |
 | Weapon on the floor | Sliver drawn in code (`iso-renderer.ts`, `drawFloor`), tinted by rarity; the same shape for every weapon, so the old weapon dropped on pickup looks like the new one never left | Milestone 4a |
 | Weapon icons (dagger, short sword, mace, war axe) | Not built yet: HUD shows the name as text. One small sprite per weapon could also replace the floor sliver | Milestone 4c (inventory) |
+| Armour on the floor | Not built yet. Plan: a shape drawn in code, unlike the weapon sliver, tinted by rarity | Milestone 4c |
+| Armour icons: padded vest, leather coat, chain shirt | Not built yet | Milestone 4c (inventory) |
+| Inventory screen: panel, bag cells, weapon and armour slot frames | Not built yet | Milestone 4c |
+| Empty-slot silhouettes (a weapon outline, an armour outline) | Not built yet | Milestone 4c |
+| Rarity frame or glow behind an icon (Plain, Fine, Rare) | Not built yet; rarity colours are code constants (`RARITY_COLOR`) | Milestone 4c |
+| Hero wearing armour | The painted hero sprite never changes; armour does not show on the hero | Not planned; one sprite per armour would be a lot of art |
 | HUD | Two lines of plain text (`hud.ts`): seed, HP and keys; then the weapon, tinted by rarity | Milestone 5 (feel) |
 | Rarity look (Plain, Fine, Rare) | Colour constants in code (`iso-renderer.ts`, `RARITY_COLOR`): steel, green, violet | Milestone 5 (feel) |
 | Win and lose screen | Plain HTML `<dialog>` in `index.html` | Milestone 5 (feel) |
-| Sound effects: hit, monster death, key pickup, exit opening, weapon pickup | None; the game is silent. Source: Kenney or Freesound (see Audio above) | Milestone 5 (feel) |
+| Sound effects: hit, monster death, key pickup, exit opening, weapon and armour pickup, equip, inventory open and close, a hit soaked by armour | None; the game is silent. Source: Kenney or Freesound (see Audio above) | Milestone 5 (feel) |
 
 ## Decision records
 
