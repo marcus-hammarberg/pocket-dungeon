@@ -58,7 +58,7 @@ The controls follow the original Diablo (1996), which is played almost entirely 
 | Left-click on monster | Walk over and attack it | Done (milestone 1) |
 | Hold left button / finger | Keep moving or attacking toward the cursor | Not started |
 | Shift + left-click | Attack on the spot without moving | Not started |
-| 1–8 | Drink the potion in that belt slot | With loot (milestone 4) |
+| 1–8 | Drink the potion in that belt slot | Milestone 5, if potions are needed at all |
 | I, C, Tab | Inventory, character screen, map | With the screens they open |
 
 Keyboard movement (WASD or arrows) is left out: the original has none. It is parked, not rejected; a key would only send a "move in this direction" command each tick, without touching the simulation.
@@ -96,10 +96,17 @@ Each milestone ends with something playable, so we can stop or change direction 
      - **Item shape:** `{ base, prefix?, suffix? }`, each modifier `{ id, value }`; rarity is derived from the count (0 Plain, 1 Fine, 2 Rare), never stored. One `makeItem(spec, content)` builds name, rarity and effective stats; `rollDrops`, `parseRoom` and tests all use it. Level JSON takes a string (a Plain item, so existing legends still work) or a spec object.
      - **Smoke-test level shows all three tiers:** the Plain dagger by the hero, a Fine Grim short sword from the spider, a Rare Honed Mace of Wasps from the zombie.
      - **Done when:** in `?level=test` the HUD weapon line goes white, green, violet within 30 seconds, and these tests pass: a Rare mace kills in fewer ticks than a Plain one; `makeItem` gives the expected name and stats for a fixed spec (honed 5 + wasps 20 on a mace: "Honed Mace of Wasps", 25 damage, 0.64 s); across 300 seeds every rolled value is in its range and all three tiers appear (no exact-odds check); the smoke level's zombie drop is that Rare mace. Existing loot tests stay green. Colours and HUD are checked by eye.
-   - **4c. Inventory and slots.** Inventory grid, equipment slots, a screen to swap gear; potions and the 1–8 belt here or in milestone 5. Being grilled (Dec 17, 2026):
+   - **4c. Inventory and slots.** Inventory, equipment slots, a screen to swap gear. Grilled and settled Dec 17, 2026:
      - **Two slots: weapon and armour.** Armour is a second item kind with one stat, `armour`, a percentage: 20 means hits do 20% less, capped at 60% so the hero always takes real damage. (Flat reduction was tried on paper and rejected: monsters hit for 1–4, so 3 armour made every hit 1 and left no room for tiers.) It uses the same tiers and prefix/suffix system, with its own modifiers; hero-stat modifiers (e.g. max HP) arrive here. Not the genre's full set (head, hands, rings, amulet, shield): too much content and UI for a 15-minute run.
      - **Armour bases:** Padded vest 10% (weight 4), Leather coat 20% (3), Chain shirt 30% (2). **Armour modifiers:** prefix Sturdy, +5% to +15% armour; suffix of the Bear, +10 to +25 max HP (the first hero-stat modifier). A Rare chain shirt tops out at 45%. A monster drops one item; weapon or armour is picked by weights in `items.json`.
-     - *Open:* inventory shape (grid or list, size, what happens when full); how pickup works once there is a choice (auto-equip, or into the bag); the screen on mouse and touch; potions here or in milestone 5; the parking-lot items aimed at 4c.
+     - **The bag is a list of 8 single slots, not a grid** (a grid of differently sized items is mostly drag-and-drop UI and fiddly on touch). It lives in the sim as `hero.bag: (Item | null)[]`. When it is full, a pickup does nothing: the item stays on the floor and the HUD says "Bag full".
+     - **Two ways out of the bag**, both new `Command`s applied at the start of a tick: `equip` swaps the item with whatever is in its slot (the old one takes its bag slot, so no free slot is needed; allowed mid-fight, cooldown keeps running) and `drop` puts it on the floor under the hero. No destroying or selling. An item you dropped is not picked up again until you have left its tile.
+     - **Smart pickup:** walking onto an item picks it up. A weapon with more damage per second than the one held is equipped at once, and the old one goes into the bag (onto the floor if the bag is full). Armour is only equipped automatically into an empty slot: armour % and max HP cannot be compared, so that is the player's choice. Everything else goes into the bag. The player never loses an item, and never has to open the bag to get stronger with a weapon.
+     - **The bag screen** is an HTML overlay like the win and lose `<dialog>`: it reads `world.hero` and sends `equip` and `drop` commands, nothing else. The game pauses while it is open (`main.ts` stops stepping the sim; a phone player can't fight and read stats at once). Opened with I or a bag button in the corner for touch; Esc or the same button closes it. Equipped weapon and armour at the top (name in rarity colour, numbers), then the 8 bag slots with Equip and Drop buttons; empty slots are dimmed outlines. No comparison arrows yet.
+     - **Potions and the 1–8 belt move to milestone 5.** 4c is big enough; regen already covers healing, and whether potions are needed at all is a balance question for milestone 5. Chests (4d) could be their source.
+     - **Parking lot:** cursed modifiers move to milestone 5 (smart pickup equips by damage per second, so a curse on a weapon would barely bite; play 4c first). Hover names on floor items are dropped: with smart pickup you walk over everything anyway.
+     - **Max HP from gear:** equipping raises max HP but not current HP (no healing by swapping); unequipping clamps current HP to the new maximum.
+     - **Done when:** in `?level=test`, a Padded vest on the floor is worn at once (empty slot); a monster drops a Leather coat of the Bear, which goes into the bag; the bag opens with I or the button and pauses the game; equipping the coat changes the HUD; the dropped vest is not picked straight back up; the bag button works on a phone. Tests: armour % reduces a hit and caps at 60%; the max HP rule; smart pickup (better weapon equips and the old one goes to the bag, worse weapon to the bag, armour into an empty slot then to the bag, full bag leaves it on the floor, full bag with a better weapon drops the old one); `equip` swaps, `drop` is not re-picked until the hero leaves the tile, an empty or out-of-range slot is ignored; across seeds both kinds drop, armour values are in range, a weapon upgrade is still guaranteed; the smoke level has the vest and the coat. The overlay and the pause are checked by eye.
 5. **Content and feel (open-ended, time-boxed).** About 5 monster types (done early, Dec 17: see below), sound effects, hit feedback, balance pass for a 15-minute run, touch controls. Done when: a stranger can play a full run on a phone.
 6. **Ship.** Static deploy to a public URL.
 
@@ -111,9 +118,9 @@ Ideas that are wanted but wait for a later milestone. Nothing here gets built be
 | --- | --- |
 | Sound and a visual flash when a key is picked up or the exit opens | Milestone 5 (game feel) |
 | Monster behaviour per type, beyond chase-and-attack: e.g. bats that flit and dodge, slimes that split in two when killed, spiders that lunge, zombies that keep coming after losing aggro. Needs AI per kind in the sim, not just data, so check it against "simple chase-and-attack" in the scope first | Milestone 5 at the earliest |
-| Negative ("cursed") modifiers, e.g. a rusty weapon that hits harder but slower | 4c, once the player chooses what to keep |
+| Negative ("cursed") modifiers, e.g. a rusty weapon that hits harder but slower, or armour with −10 max HP | Milestone 5, after playing 4c |
 | Modifier words that grow with the rolled value (Honed, Keen, Razor) | After 4b, data only |
-| Names or tooltips on floor items when hovered | 4c (inventory) |
+| Comparison arrows in the bag ("+10% armour vs equipped") | After 4c, if comparing by eye is too hard |
 | Chests: the hero hits a closed chest to open it, and it spills armour, a weapon or a key onto the floor. Kenney has `chestClosed_*` and `chestOpen_*` in all four facings, not yet in `assets.json`. Contents rolled at generation from the loot stream, like drops; a chest blocks its tile like a prop. To grill: keys always or sometimes in chests (changes the goal loop and `generate.test.ts`), one hit or hit points, empty chests | 4d, right after 4c (loot is in scope) |
 
 ## Missing assets
@@ -124,14 +131,14 @@ Things in the game that still draw as placeholders. Each gets a manifest id in `
 | --- | --- | --- |
 | Key (on the floor) | Gold diamond drawn in code (`iso-renderer.ts`, `drawFloor`) | Milestone 3 (done) |
 | Weapon on the floor | Sliver drawn in code (`iso-renderer.ts`, `drawFloor`), tinted by rarity; the same shape for every weapon, so the old weapon dropped on pickup looks like the new one never left | Milestone 4a |
-| Weapon icons (dagger, short sword, mace, war axe) | Not built yet: HUD shows the name as text. One small sprite per weapon could also replace the floor sliver | Milestone 4c (inventory) |
+| Weapon icons (dagger, short sword, mace, war axe) | The name as text, in the HUD and (from 4c) the bag screen. One small sprite per weapon could also replace the floor sliver and tell weapons apart there | Milestone 4c (inventory) |
 | Armour on the floor | Not built yet. Plan: a shape drawn in code, unlike the weapon sliver, tinted by rarity | Milestone 4c |
-| Armour icons: padded vest, leather coat, chain shirt | Not built yet | Milestone 4c (inventory) |
-| Inventory screen: panel, bag cells, weapon and armour slot frames | Not built yet | Milestone 4c |
-| Empty-slot silhouettes (a weapon outline, an armour outline) | Not built yet | Milestone 4c |
-| Rarity frame or glow behind an icon (Plain, Fine, Rare) | Not built yet; rarity colours are code constants (`RARITY_COLOR`) | Milestone 4c |
+| Armour icons: padded vest, leather coat, chain shirt | The name as text (planned for 4c) | Milestone 4c (inventory) |
+| Bag screen: panel, bag button (touch), bag cells, weapon and armour slot frames | Plain HTML overlay with text and buttons (planned for 4c) | Milestone 5 (feel) |
+| Empty-slot silhouettes (a weapon outline, an armour outline) | A dimmed empty box (planned for 4c) | Milestone 4c |
+| Rarity frame or glow behind an icon (Plain, Fine, Rare) | The item name in its rarity colour (planned for 4c) | Milestone 4c |
 | Hero wearing armour | The painted hero sprite never changes; armour does not show on the hero | Not planned; one sprite per armour would be a lot of art |
-| HUD | Two lines of plain text (`hud.ts`): seed, HP and keys; then the weapon, tinted by rarity | Milestone 5 (feel) |
+| HUD | Plain text lines (`hud.ts`): seed, HP and keys; the weapon, tinted by rarity; from 4c also the armour and a "Bag full" message. Wants HP and armour bars, small weapon and armour icons, a styled message | Milestone 5 (feel) |
 | Rarity look (Plain, Fine, Rare) | Colour constants in code (`iso-renderer.ts`, `RARITY_COLOR`): steel, green, violet | Milestone 5 (feel) |
 | Win and lose screen | Plain HTML `<dialog>` in `index.html` | Milestone 5 (feel) |
 | Sound effects: hit, monster death, key pickup, exit opening, weapon and armour pickup, equip, inventory open and close, a hit soaked by armour | None; the game is silent. Source: Kenney or Freesound (see Audio above) | Milestone 5 (feel) |
