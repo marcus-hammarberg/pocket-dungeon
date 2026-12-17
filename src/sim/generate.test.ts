@@ -60,7 +60,9 @@ describe('generateDungeon', () => {
       expect(room.exit, at).not.toBeNull()
       const exit = room.exit!
       const exitRoom = roomOf(exit)
-      expect(exitRoom, at).toBe(farthestRoom(room, rooms, room.heroSpawn))
+      // The exit is chosen before props go in, so measure the walk on the map without them.
+      const bare = { ...room, walls: room.walls.map((w, i) => w && !room.props.some((p) => p.y * room.width + p.x === i)) }
+      expect(exitRoom, at).toBe(farthestRoom(bare, rooms, room.heroSpawn))
       expect(exitRoom, at).not.toBe(0)
       expect(reach.has(tile(exit)), at).toBe(true)
 
@@ -74,6 +76,30 @@ describe('generateDungeon', () => {
         expect(reach.has(tile(k)), at).toBe(true)
       }
     }
+  })
+
+  it('furnishes rooms with props that block their tile but never a spawn, key, exit or the way through', () => {
+    const tile = (p: Vec) => Math.floor(p.y) * 80 + Math.floor(p.x)
+    let tables = 0
+    for (let seed = 1; seed <= 300; seed++) {
+      const { room, rooms } = generateDungeon(seed, dungeon)
+      const at = `seed ${seed}`
+      const reserved = new Set([room.heroSpawn, ...room.monsterSpawns, ...room.keys, room.exit!].map(tile))
+      for (const p of room.props) {
+        const i = p.y * room.width + p.x
+        expect(room.walls[i], at).toBe(true)
+        expect(reserved.has(i), at).toBe(false)
+        expect(rooms.some((r) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h), at).toBe(true)
+        if (p.kind !== 'chair') continue
+        // A chair is turned toward its table: turn 0 +x, 1 +y, 2 -x, 3 -y.
+        const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][p.turn]
+        const facing = room.props.find((q) => q.x === p.x + dx && q.y === p.y + dy)
+        expect(facing?.kind, at).toMatch(/^table/)
+      }
+      tables += room.props.filter((p) => p.kind.startsWith('table')).length
+    }
+    // Connectivity with props in place is covered by the test above: props are walls.
+    expect(tables).toBeGreaterThan(100)
   })
 
   it('rejects settings where rooms cannot fit', () => {

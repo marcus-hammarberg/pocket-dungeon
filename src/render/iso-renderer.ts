@@ -5,6 +5,7 @@ import type { Art, SpriteArt } from './assets'
 import { HP_BAR, ISO_VIEW_TILES, SHADOW_ALPHA, TILE_H, TILE_W } from './config'
 import { hudText } from './hud'
 import { RANK, depthKey, gridToScreen, screenToGrid } from './iso'
+import decor from '../content/decor.json'
 import { pickPieces } from './tiles'
 
 /** Explored but not lit: the remembered map. */
@@ -42,7 +43,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
   /** The static map, built once per run: every piece with the cell index it takes its fog from. */
   const map: { i: number; sprite: Sprite }[] = []
   let exitSprite: Sprite | undefined
-  for (const piece of pickPieces(room)) {
+  for (const piece of pickPieces(room, seed, decor)) {
     const tile = art.tiles[piece.id]
     const sprite = place(new Sprite(tile.textures[piece.dir]), tile.anchor, { x: piece.x + 0.5, y: piece.y + 0.5 })
     sprite.scale.y = tile.scaleY

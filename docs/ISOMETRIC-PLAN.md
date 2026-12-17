@@ -133,6 +133,11 @@ One JSON file, `src/content/assets.json` (content is data, rule 4). Code refers 
 - Facing: the renderer remembers each unit's last screen x and flips the sprite when it moves left or right. That state lives in the renderer, not the sim.
 - Test: every file the manifest names exists on disk, in all 4 rotations for tiles.
 
+### Furnishing (added Dec 17)
+
+- **Props block movement.** The generator places tables with chairs (a group: chairs on 1–4 sides, turned toward the table) and runs of barrels along room walls. A prop's tile is a wall to the sim, so pathing, collision and the connectivity test need no changes. Each group is kept only if every floor tile is still reachable from the hero, and never on a spawn, key or exit. Props are placed last, so existing seeds keep their layout. Settings: `props` in `dungeon.json`.
+- **Variation is look only.** Worn stone tiles, blotches of dirt or planks, and aged or broken walls come from a hash of the seed and the cell in `tiles.ts`, so the same seed always looks the same. Settings: `decor.json`; a tile listed twice is picked twice as often.
+
 ### 7. Steps (one commit each, each runnable)
 
 After every step: `npm test` and `npm run build` pass, and the game runs in the browser. Top-down stays the default until step 8, so reverting any one commit leaves a working game.

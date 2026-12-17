@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { parseRoom } from '../sim/room'
-import { pickPieces } from './tiles'
+import type { Room } from '../sim/types'
+import { pickPieces, type Decor } from './tiles'
 
 /** The pieces on one cell, as "id dir", sorted so tests don't depend on order. */
 function at(lines: string[], x: number, y: number): string[] {
-  return pickPieces(parseRoom(lines))
+  return at2(parseRoom(lines), x, y)
+}
+function at2(room: Room, x: number, y: number): string[] {
+  return pickPieces(room)
     .filter((p) => p.x === x && p.y === y)
     .map((p) => `${p.id} ${p.dir}`)
     .sort()
@@ -50,6 +54,26 @@ describe('pickPieces', () => {
   it('walls a one-tile corridor on both sides', () => {
     const room = ['#####', '#H..#', '#####']
     expect(at(room, 2, 1)).toEqual(['floor N', 'wall S', 'wallHalf N'])
+  })
+
+  it('draws a prop on its floor tile with no wall slabs around it, though the sim blocks it', () => {
+    const room = parseRoom(['#####', '#...#', '#H.##', '#...#', '#####'])
+    room.props.push({ x: 3, y: 2, kind: 'barrel', turn: 1 }) // the '#' at (3,2)
+    expect(at2(room, 3, 2)).toEqual(['barrel E', 'floor N', 'wallHalf W']) // the real wall at (4,2) still gets one
+    expect(at2(room, 2, 2)).toEqual(['floor N'])
+  })
+
+  it('varies floors and walls by seed, the same way every time, using only the listed tiles', () => {
+    const decor: Decor = {
+      floor: { worn: { chance: 0.3, tiles: ['stoneUneven'] }, patches: { chance: 0.3, size: 2, fill: 1, materials: [['dirt']] } },
+      wall: { chance: 0.5, tiles: ['stoneWallAged'] },
+    }
+    const room = parseRoom(['##########', '#H.......#', '#........#', '#........#', '#........#', '##########'])
+    const ids = (seed: number) => pickPieces(room, seed, decor).map((p) => `${p.x},${p.y} ${p.id} ${p.dir}`)
+    expect(ids(7)).toEqual(ids(7))
+    expect(ids(7)).not.toEqual(ids(8))
+    const used = new Set(pickPieces(room, 7, decor).map((p) => p.id))
+    expect([...used].sort()).toEqual(['dirt', 'floor', 'stoneUneven', 'stoneWallAged', 'wall', 'wallCorner', 'wallHalf'])
   })
 
   it('puts the spiral stairs on the exit, on top of its floor', () => {

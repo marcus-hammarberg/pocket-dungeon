@@ -30,7 +30,7 @@ export function parseRoom(lines: string[]): Room {
   })
 
   if (!heroSpawn) throw new Error('Room has no hero spawn (H)')
-  return { width, height, walls, heroSpawn, monsterSpawns, keys, exit }
+  return { width, height, walls, props: [], heroSpawn, monsterSpawns, keys, exit }
 }
 
 export function isWall(room: Room, x: number, y: number): boolean {

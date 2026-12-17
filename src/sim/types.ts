@@ -10,12 +10,23 @@ export type Command =
 
 export type Order = Command | { type: 'idle' }
 
+/** Furniture on one tile. It blocks the tile: `walls` is true there too. */
+export interface Prop {
+  x: number
+  y: number
+  /** Content id, e.g. "barrel", "tableRound", "chair". */
+  kind: string
+  /** Quarter turns: 0 +x, 1 +y, 2 -x, 3 -y. A chair is turned toward its table. */
+  turn: 0 | 1 | 2 | 3
+}
+
 /** The whole tile map a run plays on: hand-made (parseRoom) or generated (generateDungeon). */
 export interface Room {
   width: number
   height: number
-  /** Row-major, `width * height` entries. */
+  /** Row-major, `width * height` entries: true where nothing can walk (walls and props). */
   walls: boolean[]
+  props: Prop[]
   heroSpawn: Vec
   monsterSpawns: Vec[]
   /** Tile centres of the keys. Holding all of them opens the exit. */

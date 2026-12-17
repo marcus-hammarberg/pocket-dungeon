@@ -3,5 +3,9 @@
   "height": 60,
   "maxRooms": 15,
   "roomSize": { "min": 5, "max": 11 },
-  "monstersPerRoom": { "min": 2, "max": 5 }
+  "monstersPerRoom": { "min": 2, "max": 5 },
+  "props": {
+    "tables": { "chance": 0.5, "kinds": ["tableRound", "tableShort"], "chairs": { "min": 1, "max": 4 } },
+    "barrels": { "groupsPerRoom": { "min": 0, "max": 2 }, "size": { "min": 1, "max": 3 }, "kinds": ["barrel", "barrels", "barrelsStacked"] }
+  }
 }

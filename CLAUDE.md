@@ -14,7 +14,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `src/sim/`: headless simulation. `step(world, commands)` advances one 60 Hz tick. `src/sim/boundary.test.ts` fails the build if sim code imports PixiJS, touches the DOM, or uses the clock or `Math.random`.
 - `src/render/`: PixiJS, reads `World` only. Sim units are tiles; the renderer scales by 32 px.
 - `src/main.ts`: pointer → `Command`, fixed-timestep accumulator on the Pixi ticker.
-- `src/content/`: generator settings (`dungeon.json`) and unit stats (`units.json`). `generate.test.ts` checks connectivity over 300 seeds *with the shipped `dungeon.json`*, so map-setting changes are guarded. Other sim tests use their own stats in `src/sim/test-fixtures.ts` and text rooms via `parseRoom`. `parseRoom` tiles: `#` wall, `.` floor, `H` hero, `M` monster, `K` key, `E` exit.
+- `src/content/`: generator settings incl. props (`dungeon.json`), unit stats (`units.json`), the art manifest by id (`assets.json`) and look-only variation (`decor.json`). Props (tables, chairs, barrels) block their tile: the generator sets `walls` true there and lists them in `room.props`, placed last and kept only if all floor stays reachable. `generate.test.ts` checks connectivity over 300 seeds *with the shipped `dungeon.json`*, so map-setting changes are guarded. Other sim tests use their own stats in `src/sim/test-fixtures.ts` and text rooms via `parseRoom`. `parseRoom` tiles: `#` wall, `.` floor, `H` hero, `M` monster, `K` key, `E` exit.
 - The `Room` type is the whole tile map; the generator's rectangles are `Rect`.
 - A run's seed is `?seed=` in the URL (`main.ts`); everything random in the sim goes through `createRng(seed)`.
 

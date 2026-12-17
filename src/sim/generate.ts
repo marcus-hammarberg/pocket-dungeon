@@ -1,6 +1,6 @@
-import { createRng } from './rng'
+import { createRng, type Rng } from './rng'
 import { isWall } from './room'
-import type { Room, Vec } from './types'
+import type { Prop, Room, Vec } from './types'
 
 /** Keys per dungeon. Winning means holding all of them. */
 const KEY_COUNT = 3
@@ -16,6 +16,14 @@ export interface DungeonOptions {
   maxRooms: number
   roomSize: Range
   monstersPerRoom: Range
+  props: PropOptions
+}
+
+export interface PropOptions {
+  /** Per room big enough for it: a table with chairs on some of its sides. */
+  tables: { chance: number; kinds: string[]; chairs: Range }
+  /** Runs of barrels along a room's walls. */
+  barrels: { groupsPerRoom: Range; size: Range; kinds: string[] }
 }
 
 /** A rectangle of floor tiles; x, y is its top-left tile. */
@@ -135,6 +143,7 @@ export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; 
     monsterSpawns,
     keys: [],
     exit: null,
+    props: [],
   }
 
   // Placed after the monsters, so adding the goal didn't change any existing seed's map.
@@ -147,5 +156,86 @@ export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; 
     room.keys.push({ x: rng.int(r.x, r.x + r.w - 1) + 0.5, y: rng.int(r.y, r.y + r.h - 1) + 0.5 })
   }
 
+  // Last, so adding props didn't change any existing seed's map, spawns or goal.
+  furnish(room, rooms, rng, o.props)
   return { room, rooms }
+}
+
+/** Grid steps for Prop.turn: 0 +x, 1 +y, 2 -x, 3 -y. */
+const STEPS = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+] as const
+
+/**
+ * Puts tables with chairs and runs of barrels in the rooms. A prop blocks its tile, so every
+ * group is tried as a whole and kept only if all floor is still reachable from the hero:
+ * props can never wall off a room, a corridor, a key or the exit.
+ */
+function furnish(room: Room, rooms: Rect[], rng: Rng, o: PropOptions): void {
+  const tile = (p: Vec) => Math.floor(p.y) * room.width + Math.floor(p.x)
+  const reserved = new Set([room.heroSpawn, ...room.monsterSpawns, ...room.keys, ...(room.exit ? [room.exit] : [])].map(tile))
+  const pick = <T,>(xs: T[]): T => xs[rng.int(0, xs.length - 1)]
+  const turn = () => rng.int(0, 3) as Prop['turn']
+
+  const tryPlace = (group: Prop[]) => {
+    const cells = group.map((p) => p.y * room.width + p.x)
+    if (cells.some((i) => room.walls[i] || reserved.has(i))) return
+    for (const i of cells) room.walls[i] = true
+    if (allFloorReachable(room)) room.props.push(...group)
+    else for (const i of cells) room.walls[i] = false
+  }
+
+  for (const r of rooms) {
+    // The table keeps one tile from the room's edge, so all its chairs are inside the room.
+    if (r.w >= 3 && r.h >= 3 && rng.next() < o.tables.chance) {
+      const x = rng.int(r.x + 1, r.x + r.w - 2)
+      const y = rng.int(r.y + 1, r.y + r.h - 2)
+      const group: Prop[] = [{ x, y, kind: pick(o.tables.kinds), turn: turn() }]
+      const sides = [0, 1, 2, 3]
+      for (let n = rng.int(o.tables.chairs.min, o.tables.chairs.max); n > 0; n--) {
+        const side = sides.splice(rng.int(0, sides.length - 1), 1)[0]
+        const [dx, dy] = STEPS[side]
+        group.push({ x: x + dx, y: y + dy, kind: 'chair', turn: ((side + 2) % 4) as Prop['turn'] })
+      }
+      tryPlace(group)
+    }
+
+    // Barrels stand in a row along one of the room's walls.
+    for (let g = rng.int(o.barrels.groupsPerRoom.min, o.barrels.groupsPerRoom.max); g > 0; g--) {
+      const alongX = rng.next() < 0.5
+      const length = rng.int(o.barrels.size.min, o.barrels.size.max)
+      const group: Prop[] = []
+      if (alongX) {
+        const y = rng.next() < 0.5 ? r.y : r.y + r.h - 1
+        const x0 = rng.int(r.x, Math.max(r.x, r.x + r.w - length))
+        for (let x = x0; x < Math.min(x0 + length, r.x + r.w); x++) group.push({ x, y, kind: pick(o.barrels.kinds), turn: turn() })
+      } else {
+        const x = rng.next() < 0.5 ? r.x : r.x + r.w - 1
+        const y0 = rng.int(r.y, Math.max(r.y, r.y + r.h - length))
+        for (let y = y0; y < Math.min(y0 + length, r.y + r.h); y++) group.push({ x, y, kind: pick(o.barrels.kinds), turn: turn() })
+      }
+      tryPlace(group)
+    }
+  }
+}
+
+/** True if every floor tile can be walked to from the hero's spawn (4-way steps). */
+function allFloorReachable(room: Room): boolean {
+  const seen = new Uint8Array(room.walls.length)
+  const start = Math.floor(room.heroSpawn.y) * room.width + Math.floor(room.heroSpawn.x)
+  seen[start] = 1
+  const queue = [start]
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q]
+    for (const n of [i + 1, i - 1, i + room.width, i - room.width]) {
+      if (!seen[n] && !room.walls[n]) {
+        seen[n] = 1
+        queue.push(n)
+      }
+    }
+  }
+  return room.walls.every((wall, i) => wall || seen[i])
 }
