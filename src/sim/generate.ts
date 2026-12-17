@@ -16,6 +16,8 @@ export interface DungeonOptions {
   maxRooms: number
   roomSize: Range
   monstersPerRoom: Range
+  /** Monster kind → how often it spawns, relative to the others. */
+  monsters: Record<string, number>
   props: PropOptions
 }
 
@@ -121,7 +123,7 @@ export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; 
     digLine(corner, b)
   }
 
-  const monsterSpawns: Vec[] = []
+  const spawnPoints: Vec[] = []
   for (const r of rooms.slice(1)) {
     const count = Math.min(rng.int(o.monstersPerRoom.min, o.monstersPerRoom.max), r.w * r.h)
     const used = new Set<number>()
@@ -130,7 +132,7 @@ export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; 
       const y = rng.int(r.y, r.y + r.h - 1)
       if (used.has(y * o.width + x)) continue
       used.add(y * o.width + x)
-      monsterSpawns.push({ x: x + 0.5, y: y + 0.5 })
+      spawnPoints.push({ x: x + 0.5, y: y + 0.5 })
     }
   }
 
@@ -140,7 +142,7 @@ export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; 
     height: o.height,
     walls,
     heroSpawn: { x: start.x + 0.5, y: start.y + 0.5 },
-    monsterSpawns,
+    monsterSpawns: [],
     keys: [],
     exit: null,
     props: [],
@@ -157,8 +159,21 @@ export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; 
   }
 
   // Last, so adding props didn't change any existing seed's map, spawns or goal.
-  furnish(room, rooms, rng, o.props)
+  furnish(room, rooms, rng, o.props, spawnPoints)
+  // Kinds last too: monster types came after props.
+  room.monsterSpawns = spawnPoints.map((p) => ({ ...p, kind: weighted(rng, o.monsters) }))
   return { room, rooms }
+}
+
+/** A key of `weights`, picked with chance proportional to its value. */
+function weighted(rng: Rng, weights: Record<string, number>): string {
+  const entries = Object.entries(weights)
+  let r = rng.next() * entries.reduce((sum, [, w]) => sum + w, 0)
+  for (const [key, w] of entries) {
+    r -= w
+    if (r < 0) return key
+  }
+  return entries[entries.length - 1][0]
 }
 
 /** Grid steps for Prop.turn: 0 +x, 1 +y, 2 -x, 3 -y. */
@@ -174,9 +189,9 @@ const STEPS = [
  * group is tried as a whole and kept only if all floor is still reachable from the hero:
  * props can never wall off a room, a corridor, a key or the exit.
  */
-function furnish(room: Room, rooms: Rect[], rng: Rng, o: PropOptions): void {
+function furnish(room: Room, rooms: Rect[], rng: Rng, o: PropOptions, monsterSpawns: Vec[]): void {
   const tile = (p: Vec) => Math.floor(p.y) * room.width + Math.floor(p.x)
-  const reserved = new Set([room.heroSpawn, ...room.monsterSpawns, ...room.keys, ...(room.exit ? [room.exit] : [])].map(tile))
+  const reserved = new Set([room.heroSpawn, ...monsterSpawns, ...room.keys, ...(room.exit ? [room.exit] : [])].map(tile))
   const pick = <T,>(xs: T[]): T => xs[rng.int(0, xs.length - 1)]
   const turn = () => rng.int(0, 3) as Prop['turn']
 

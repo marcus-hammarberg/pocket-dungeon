@@ -10,6 +10,11 @@ export type Command =
 
 export type Order = Command | { type: 'idle' }
 
+/** Where a monster starts and what it is: a key of the monster stats passed to createWorld. */
+export interface MonsterSpawn extends Vec {
+  kind: string
+}
+
 /** Furniture on one tile. It blocks the tile: `walls` is true there too. */
 export interface Prop {
   x: number
@@ -28,7 +33,7 @@ export interface Room {
   walls: boolean[]
   props: Prop[]
   heroSpawn: Vec
-  monsterSpawns: Vec[]
+  monsterSpawns: MonsterSpawn[]
   /** Tile centres of the keys. Holding all of them opens the exit. */
   keys: Vec[]
   /** Tile centre of the exit; null in hand-made test rooms without one. */
@@ -56,6 +61,8 @@ export interface UnitStats {
 
 export interface Unit {
   id: number
+  /** "hero", or the monster's kind, e.g. "skeleton". The renderer picks the sprite by it. */
+  kind: string
   pos: Vec
   hp: number
   stats: UnitStats

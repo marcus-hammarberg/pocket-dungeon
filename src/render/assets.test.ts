@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import manifest from '../content/assets.json'
 import decor from '../content/decor.json'
 import dungeon from '../content/dungeon.json'
+import units from '../content/units.json'
 import { filesOf } from './assets'
 
 const onDisk = new Set(
@@ -27,4 +28,11 @@ it('every tile id that decor.json and the dungeon props name is in the manifest'
     ...barrels.kinds,
   ]
   for (const id of ids) expect(Object.keys(manifest.tiles), id).toContain(id)
+})
+
+it('every monster kind that spawns has stats and a sprite', () => {
+  for (const kind of Object.keys(dungeon.monsters)) {
+    expect(Object.keys(units.monsters), kind).toContain(kind)
+    expect(Object.keys(manifest.sprites), kind).toContain(kind)
+  }
 })

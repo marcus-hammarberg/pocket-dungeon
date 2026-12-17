@@ -11,23 +11,28 @@ const REPATH_TICKS = 15
 /** A monster gives up if the walk to the hero is longer than this many times its aggro range. */
 const CHASE_LIMIT = 2
 
-export function createWorld(room: Room, heroStats: UnitStats, monsterStats: UnitStats): World {
+/** `monsterStats` maps each monster kind in the room to its stats (units.json `monsters`). */
+export function createWorld(room: Room, heroStats: UnitStats, monsterStats: Record<string, UnitStats>): World {
   let nextId = 1
-  const spawn = (pos: Vec, stats: UnitStats): Unit => ({
-    id: nextId++,
-    pos: { ...pos },
-    hp: stats.maxHp,
-    stats,
-    cooldown: 0,
-    order: { type: 'idle' },
-    path: [],
-    repathIn: 0,
-  })
+  const spawn = (pos: Vec, kind: string, stats: UnitStats | undefined): Unit => {
+    if (!stats) throw new Error(`No stats for monster kind '${kind}'`)
+    return {
+      id: nextId++,
+      kind,
+      pos: { x: pos.x, y: pos.y }, // not a spread: a spawn carries its kind too
+      hp: stats.maxHp,
+      stats,
+      cooldown: 0,
+      order: { type: 'idle' },
+      path: [],
+      repathIn: 0,
+    }
+  }
   const world: World = {
     tick: 0,
     room,
-    hero: spawn(room.heroSpawn, heroStats),
-    monsters: room.monsterSpawns.map((p) => spawn(p, monsterStats)),
+    hero: spawn(room.heroSpawn, 'hero', heroStats),
+    monsters: room.monsterSpawns.map((p) => spawn(p, p.kind, monsterStats[p.kind])),
     explored: room.walls.map(() => false),
     keys: room.keys.map((k) => ({ ...k })),
     status: 'playing',

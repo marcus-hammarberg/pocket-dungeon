@@ -31,6 +31,7 @@ describe('generateDungeon', () => {
   })
 
   it('every seed gives a connected, walled dungeon with sensible spawns', () => {
+    const kinds = new Set<string>()
     const inRect = (p: Vec, r: Rect) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h
     for (let seed = 1; seed <= 300; seed++) {
       const { room, rooms } = generateDungeon(seed, dungeon)
@@ -51,6 +52,8 @@ describe('generateDungeon', () => {
 
       expect(room.monsterSpawns.length, at).toBeLessThanOrEqual((rooms.length - 1) * dungeon.monstersPerRoom.max)
       for (const m of room.monsterSpawns) {
+        expect(Object.keys(dungeon.monsters), at).toContain(m.kind)
+        kinds.add(m.kind)
         expect(isWall(room, m.x, m.y), at).toBe(false)
         expect(roomOf(m), at).not.toBe(0)
       }
@@ -76,6 +79,7 @@ describe('generateDungeon', () => {
         expect(reach.has(tile(k)), at).toBe(true)
       }
     }
+    expect([...kinds].sort()).toEqual(Object.keys(dungeon.monsters).sort())
   })
 
   it('furnishes rooms with props that block their tile but never a spawn, key, exit or the way through', () => {

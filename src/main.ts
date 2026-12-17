@@ -28,7 +28,7 @@ const app = new Application()
 await app.init({ resizeTo: window, background: '#000000', antialias: true })
 document.body.appendChild(app.canvas)
 
-const world = createWorld(generateDungeon(seed, dungeon).room, units.hero, units.grunt)
+const world = createWorld(generateDungeon(seed, dungeon).room, units.hero, units.monsters)
 // Isometric is the default; ?view=top keeps the old top-down renderer for one more commit, as the rollback path.
 const iso =
   new URL(location.href).searchParams.get('view') === 'top'

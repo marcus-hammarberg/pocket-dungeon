@@ -24,7 +24,7 @@ describe('parseRoom', () => {
     expect(room.width).toBe(4)
     expect(room.height).toBe(3)
     expect(room.heroSpawn).toEqual({ x: 1.5, y: 1.5 })
-    expect(room.monsterSpawns).toEqual([{ x: 2.5, y: 1.5 }])
+    expect(room.monsterSpawns).toEqual([{ x: 2.5, y: 1.5, kind: 'grunt' }])
     expect(isWall(room, 0.5, 0.5)).toBe(true)
     expect(isWall(room, 1.9, 1.1)).toBe(false)
   })

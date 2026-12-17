@@ -12,9 +12,18 @@ const WALL = '#'.repeat(30)
 const LONG = parseRoom([WALL, '#H' + '.'.repeat(27) + '#', WALL])
 const DARK_MONSTER = parseRoom([WALL, '#H' + '.'.repeat(18) + 'M' + '.'.repeat(8) + '#', WALL]) // monster 19 tiles away
 
+it('gives each monster the stats of its kind and rejects an unknown kind', () => {
+  const room = parseRoom(['#####', '#HMM#', '#####'])
+  room.monsterSpawns[1].kind = 'bat'
+  const w = createWorld(room, HERO, { grunt: GRUNT, bat: { ...GRUNT, maxHp: 3 } })
+  expect(w.monsters.map((m) => [m.kind, m.hp])).toEqual([['grunt', GRUNT.maxHp], ['bat', 3]])
+  expect(w.hero.kind).toBe('hero')
+  expect(() => createWorld(room, HERO, { grunt: GRUNT })).toThrow(/bat/)
+})
+
 describe('hero movement', () => {
   it('walks to a clicked floor point and goes idle', () => {
-    const w = createWorld(OPEN, HERO, GRUNT)
+    const w = createWorld(OPEN, HERO, { grunt: GRUNT })
     run(w, 180, [{ type: 'move', to: { x: 8.5, y: 2.5 } }])
     expect(w.hero.pos.x).toBeCloseTo(8.5)
     expect(w.hero.pos.y).toBeCloseTo(2.5)
@@ -22,7 +31,7 @@ describe('hero movement', () => {
   })
 
   it('walks around a pillar instead of getting stuck', () => {
-    const w = createWorld(parseRoom(PILLAR), HERO, GRUNT)
+    const w = createWorld(parseRoom(PILLAR), HERO, { grunt: GRUNT })
     run(w, 180, [{ type: 'move', to: { x: 5.5, y: 2.5 } }])
     expect(w.hero.pos.x).toBeCloseTo(5.5)
     expect(w.hero.pos.y).toBeCloseTo(2.5)
@@ -30,7 +39,7 @@ describe('hero movement', () => {
   })
 
   it('ignores a click on a wall', () => {
-    const w = createWorld(OPEN, HERO, GRUNT)
+    const w = createWorld(OPEN, HERO, { grunt: GRUNT })
     run(w, 60, [{ type: 'move', to: { x: 0.5, y: 0.5 } }])
     expect(w.hero.pos).toEqual({ x: 1.5, y: 1.5 })
     expect(w.hero.order.type).toBe('idle')
@@ -39,13 +48,13 @@ describe('hero movement', () => {
 
 describe('monster AI and combat', () => {
   it('monster ignores a hero outside its aggro range', () => {
-    const w = createWorld(FAR_MONSTER, HERO, GRUNT)
+    const w = createWorld(FAR_MONSTER, HERO, { grunt: GRUNT })
     run(w, 60)
     expect(w.monsters[0].pos).toEqual({ x: 5.5, y: 1.5 })
   })
 
   it('monster chases and hits a hero inside its aggro range', () => {
-    const w = createWorld(NEAR_MONSTER, HERO, GRUNT)
+    const w = createWorld(NEAR_MONSTER, HERO, { grunt: GRUNT })
     run(w, 120)
     expect(distance(w.monsters[0].pos, w.hero.pos)).toBeLessThanOrEqual(GRUNT.attackRange)
     expect(w.hero.hp).toBeLessThan(HERO.maxHp)
@@ -53,14 +62,14 @@ describe('monster AI and combat', () => {
 
   it('monster chases around a pillar', () => {
     const room = parseRoom(PILLAR.map((row, y) => (y === 2 ? '#H.#.M#' : row)))
-    const w = createWorld(room, HERO, { ...GRUNT, aggroRange: 5 })
+    const w = createWorld(room, HERO, { grunt: { ...GRUNT, aggroRange: 5 } })
     run(w, 300)
     expect(w.hero.hp).toBeLessThan(HERO.maxHp)
   })
 
   it('a swarm spreads into a ring around the hero instead of stacking, and never pushes the hero', () => {
     const room = parseRoom(['#########', '#.......#', '#...H...#', '#.MM.MM.#', '#.......#', '#########'])
-    const w = createWorld(room, { ...HERO, maxHp: 10_000 }, { ...GRUNT, aggroRange: 6 })
+    const w = createWorld(room, { ...HERO, maxHp: 10_000 }, { grunt: { ...GRUNT, aggroRange: 6 } })
     run(w, 300)
     expect(w.hero.pos).toEqual({ x: 4.5, y: 2.5 })
     for (const a of w.monsters) {
@@ -70,7 +79,7 @@ describe('monster AI and combat', () => {
   })
 
   it('hero ordered to attack walks over and kills the monster', () => {
-    const w = createWorld(FAR_MONSTER, HERO, GRUNT)
+    const w = createWorld(FAR_MONSTER, HERO, { grunt: GRUNT })
     run(w, 240, [{ type: 'attack', targetId: w.monsters[0].id }])
     expect(w.monsters).toHaveLength(0)
     expect(w.hero.order.type).toBe('idle')
@@ -78,7 +87,7 @@ describe('monster AI and combat', () => {
   })
 
   it('hero death freezes the simulation', () => {
-    const w = createWorld(NEAR_MONSTER, { ...HERO, maxHp: 5 }, GRUNT)
+    const w = createWorld(NEAR_MONSTER, { ...HERO, maxHp: 5 }, { grunt: GRUNT })
     run(w, 120)
     expect(w.status).toBe('dead')
     const frozenAt = w.tick
@@ -89,7 +98,7 @@ describe('monster AI and combat', () => {
 
 describe('regeneration', () => {
   it('regains HP over time up to the maximum', () => {
-    const w = createWorld(OPEN, { ...HERO, regen: 2 }, GRUNT)
+    const w = createWorld(OPEN, { ...HERO, regen: 2 }, { grunt: GRUNT })
     w.hero.hp = 50
     run(w, 60)
     expect(w.hero.hp).toBeCloseTo(52)
@@ -101,7 +110,7 @@ describe('regeneration', () => {
 
 describe('torch and fog', () => {
   it('explores tiles inside the torch radius and remembers them', () => {
-    const w = createWorld(LONG, HERO, GRUNT)
+    const w = createWorld(LONG, HERO, { grunt: GRUNT })
     const explored = (x: number) => w.explored[LONG.width + x]
     expect(explored(5)).toBe(true)
     expect(explored(20)).toBe(false)
@@ -112,14 +121,14 @@ describe('torch and fog', () => {
   })
 
   it('cannot click a monster hidden in the dark', () => {
-    const w = createWorld(DARK_MONSTER, HERO, GRUNT)
+    const w = createWorld(DARK_MONSTER, HERO, { grunt: GRUNT })
     expect(unitAt(w, { x: 20.5, y: 1.5 })).toBeUndefined()
   })
 })
 
 describe('unitAt', () => {
   it('finds a lit monster under the pointer, nothing on empty floor', () => {
-    const w = createWorld(FAR_MONSTER, HERO, GRUNT)
+    const w = createWorld(FAR_MONSTER, HERO, { grunt: GRUNT })
     expect(unitAt(w, { x: 5.6, y: 1.4 })?.id).toBe(w.monsters[0].id)
     expect(unitAt(w, { x: 3.5, y: 1.5 })).toBeUndefined()
   })
@@ -127,7 +136,7 @@ describe('unitAt', () => {
 
 describe('keys and exit', () => {
   it('walking over a key picks it up, once', () => {
-    const w = createWorld(parseRoom(['#######', '#HK...#', '#######']), HERO, GRUNT)
+    const w = createWorld(parseRoom(['#######', '#HK...#', '#######']), HERO, { grunt: GRUNT })
     run(w, 120, [{ type: 'move', to: { x: 5.5, y: 1.5 } }])
     expect(w.keys).toEqual([])
     expect(keysHeld(w)).toBe(1)
@@ -136,7 +145,7 @@ describe('keys and exit', () => {
   })
 
   it('the exit stays locked until the hero holds every key', () => {
-    const w = createWorld(parseRoom(['#########', '#HKKE..K#', '#########']), HERO, GRUNT)
+    const w = createWorld(parseRoom(['#########', '#HKKE..K#', '#########']), HERO, { grunt: GRUNT })
     run(w, 120, [{ type: 'move', to: { x: 4.5, y: 1.5 } }])
     expect(atExit(w)).toBe(true)
     expect(keysHeld(w)).toBe(2)
@@ -149,7 +158,7 @@ describe('keys and exit', () => {
   })
 
   it('a won run is frozen', () => {
-    const w = createWorld(parseRoom(['######', '#HE..#', '######']), HERO, GRUNT)
+    const w = createWorld(parseRoom(['######', '#HE..#', '######']), HERO, { grunt: GRUNT })
     run(w, 60, [{ type: 'move', to: { x: 2.5, y: 1.5 } }])
     expect(w.status).toBe('won')
     const before = JSON.stringify(w)
@@ -159,12 +168,12 @@ describe('keys and exit', () => {
 
   it('dying on the tick the hero reaches the exit is a loss', () => {
     const room = parseRoom(['#####', '#HE.#', '#####'])
-    const alive = createWorld(room, HERO, GRUNT)
+    const alive = createWorld(room, HERO, { grunt: GRUNT })
     alive.hero.pos = { x: 2.5, y: 1.5 }
     step(alive, [])
     expect(alive.status).toBe('won')
 
-    const dying = createWorld(room, HERO, GRUNT)
+    const dying = createWorld(room, HERO, { grunt: GRUNT })
     dying.hero.pos = { x: 2.5, y: 1.5 }
     dying.hero.hp = 0
     step(dying, [])
@@ -174,7 +183,7 @@ describe('keys and exit', () => {
 
 it('same commands give the same world (deterministic)', () => {
   const play = () => {
-    const w = createWorld(FAR_MONSTER, HERO, GRUNT)
+    const w = createWorld(FAR_MONSTER, HERO, { grunt: GRUNT })
     run(w, 50, [{ type: 'move', to: { x: 3.2, y: 1.4 } }])
     run(w, 200, [{ type: 'attack', targetId: w.monsters[0].id }])
     step(w, [])

@@ -85,7 +85,7 @@ Each milestone ends with something playable, so we can stop or change direction 
 **3b. Isometric renderer (a few evenings).** Swap the top-down renderer for a 2:1 isometric one using the Kenney tiles and the painted sprites, behind a switch until it works. The simulation does not change. Done when: a full run plays in isometric view with walls, fog, the exit stairs and click-to-move working, and the top-down renderer is deleted. Plan: `docs/ISOMETRIC-PLAN.md`.
 
 4. **Loot (a few evenings).** Item drops with rarity and prefix/suffix modifiers, inventory grid, equipment slots, stats that change combat. Done when: a better sword visibly kills faster.
-5. **Content and feel (open-ended, time-boxed).** About 5 monster types, sound effects, hit feedback, balance pass for a 15-minute run, touch controls. Done when: a stranger can play a full run on a phone.
+5. **Content and feel (open-ended, time-boxed).** About 5 monster types (done early, Dec 17: see below), sound effects, hit feedback, balance pass for a 15-minute run, touch controls. Done when: a stranger can play a full run on a phone.
 6. **Ship.** Static deploy to a public URL.
 
 ## Parking lot
@@ -95,6 +95,7 @@ Ideas that are wanted but wait for a later milestone. Nothing here gets built be
 | Idea | When |
 | --- | --- |
 | Sound and a visual flash when a key is picked up or the exit opens | Milestone 5 (game feel) |
+| Monster behaviour per type, beyond chase-and-attack: e.g. bats that flit and dodge, slimes that split in two when killed, spiders that lunge, zombies that keep coming after losing aggro. Needs AI per kind in the sim, not just data, so check it against "simple chase-and-attack" in the scope first | Milestone 5 at the earliest |
 
 ## Decision records
 
@@ -116,6 +117,14 @@ Ideas that are wanted but wait for a later milestone. Nothing here gets built be
 - Wall pieces have to be chosen per tile with the right rotation (N/E/S/W) for walls, corners and the exit stairs.
 - Walls in front of the hero can hide them.
 - There is a style gap between the clean Kenney tiles and the painted sprites (see risks).
+
+### Dec 17, 2026: five monster types ahead of loot
+
+**Decision.** Pull the monster types forward from milestone 5, before loot (milestone 4): skeleton, zombie, spider, bat and slime.
+
+**Why.** The sprites already existed, and with the isometric view and furnished rooms, one monster type was what made the dungeon feel empty. Types are data only (stats in `units.json`, spawn weights in `dungeon.json`, a sprite per kind in `assets.json`), so it is a small change.
+
+**Consequences.** Every type uses the same chase-and-attack AI; they differ in hit points, speed, damage, attack rate, size and aggro range. Behaviour per type stays in the parking lot. Kinds are picked last in the generator, so existing seeds keep their maps, spawn points, keys and exit; only which monster stands on each spawn is new.
 
 ## Risks and open questions
 

@@ -1,7 +1,7 @@
 import { Application, Container, Graphics, Sprite, Text } from 'pixi.js'
 import type { Unit, Vec, World } from '../sim/types'
 import { isLit } from '../sim/world'
-import type { Art, SpriteArt } from './assets'
+import type { Art, SpriteArt, SpriteId } from './assets'
 import { HP_BAR, ISO_VIEW_TILES, SHADOW_ALPHA, TILE_H, TILE_W } from './config'
 import { hudText } from './hud'
 import { RANK, depthKey, gridToScreen, screenToGrid } from './iso'
@@ -103,10 +103,10 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
   const creatures = new Map<number, CreatureView>()
   const { sprites } = art
 
-  function creatureView(u: Unit, isHero: boolean): CreatureView {
+  function creatureView(u: Unit): CreatureView {
     let view = creatures.get(u.id)
     if (view) return view
-    const art = isHero ? sprites.hero : sprites.grunt
+    const art = sprites[u.kind as SpriteId]
     const root = new Container()
     const rx = u.stats.radius * TILE_W
     const shadow = new Graphics().ellipse(0, 0, rx, (rx * TILE_H) / TILE_W).fill({ color: 0x000000, alpha: SHADOW_ALPHA })
@@ -127,7 +127,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     for (const u of [w.hero, ...w.monsters]) {
       if (u !== w.hero && !isLit(w, u.pos)) continue
       shown.add(u.id)
-      const v = creatureView(u, u === w.hero)
+      const v = creatureView(u)
       const p = gridToScreen(u.pos)
       v.root.position.set(p.x, p.y)
       v.root.zIndex = depthKey(u.pos.x + u.pos.y, RANK.creature)
@@ -138,7 +138,8 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
         v.body.scale.x = Math.abs(v.body.scale.x) * (goingLeft === (v.art.faces === 'left') ? 1 : -1)
       }
       v.lastX = p.x
-      const top = -v.art.height * TILE_W
+      // An anchor below the feet (the bat's) lifts the sprite off its shadow.
+      const top = -v.art.anchor[1] * v.art.height * TILE_W
       const barW = HP_BAR.width * TILE_W
       v.hp
         .clear()

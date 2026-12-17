@@ -158,7 +158,7 @@ Assumptions (I'll go ahead with these unless you say otherwise):
 
 - `src/render/config.ts` is "the config file"; it does not exist yet, so step 2 creates it.
 - Camera-facing walls are half walls. If that looks wrong, the fallback is full walls that fade when the hero is behind them, which needs a little per-frame logic.
-- The one monster type in `units.json` (`grunt`) is drawn as the skeleton. A `kind` on units, so each type gets its own sprite, comes with the monster types in milestone 5.
+- ~~The one monster type in `units.json` (`grunt`) is drawn as the skeleton.~~ Dec 17: units now have a `kind`, with five monster types and a sprite each (see the decision record in `decisions.md`).
 - Bob, squash and hit flash are game feel, so they stay in milestone 5. This milestone has static sprites, the flip and the shadow.
 - The milestone is named "3b" so milestones 4–6 and the references to them keep their numbers.
 

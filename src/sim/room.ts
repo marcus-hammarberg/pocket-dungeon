@@ -1,11 +1,11 @@
-import type { Room, Vec } from './types'
+import type { MonsterSpawn, Room, Vec } from './types'
 
-/** `#` wall, `.` floor, `H` hero spawn, `M` monster spawn, `K` key, `E` exit (all but `#` are floor). */
+/** `#` wall, `.` floor, `H` hero spawn, `M` monster spawn (kind "grunt"), `K` key, `E` exit (all but `#` are floor). */
 export function parseRoom(lines: string[]): Room {
   const height = lines.length
   const width = lines[0]?.length ?? 0
   const walls: boolean[] = []
-  const monsterSpawns: Vec[] = []
+  const monsterSpawns: MonsterSpawn[] = []
   const keys: Vec[] = []
   let heroSpawn: Vec | undefined
   let exit: Vec | null = null
@@ -20,7 +20,7 @@ export function parseRoom(lines: string[]): Room {
       walls.push(tile === '#')
       const centre = { x: x + 0.5, y: y + 0.5 }
       if (tile === 'H') heroSpawn = centre
-      if (tile === 'M') monsterSpawns.push(centre)
+      if (tile === 'M') monsterSpawns.push({ ...centre, kind: 'grunt' })
       if (tile === 'K') keys.push(centre)
       if (tile === 'E') {
         if (exit) throw new Error(`Room has a second exit at ${x},${y}`)
