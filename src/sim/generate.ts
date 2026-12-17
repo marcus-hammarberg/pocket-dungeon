@@ -146,6 +146,7 @@ export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; 
     keys: [],
     exit: null,
     props: [],
+    items: [],
   }
 
   // Placed after the monsters, so adding the goal didn't change any existing seed's map.
@@ -166,7 +167,7 @@ export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; 
 }
 
 /** A key of `weights`, picked with chance proportional to its value. */
-function weighted(rng: Rng, weights: Record<string, number>): string {
+export function weighted(rng: Rng, weights: Record<string, number>): string {
   const entries = Object.entries(weights)
   let r = rng.next() * entries.reduce((sum, [, w]) => sum + w, 0)
   for (const [key, w] of entries) {

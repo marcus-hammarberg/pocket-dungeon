@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import testLevel from '../content/test-level.json'
+import items from '../content/items.json'
 import units from '../content/units.json'
 import { findPath } from './path'
 import { isWall, parseRoom } from './room'
@@ -55,7 +56,17 @@ describe('the shipped test level (?level=test)', () => {
     expect(room.exit).not.toBeNull()
     expect(new Set(room.monsterSpawns.map((m) => m.kind))).toEqual(new Set(Object.keys(units.monsters)))
     expect(room.props.length).toBeGreaterThan(0)
-    expect(() => createWorld(room, units.hero, units.monsters)).not.toThrow()
+    expect(() => createWorld(room, units.hero, units.monsters, items)).not.toThrow()
+  })
+
+  it('has a weapon on the floor and a monster that drops a better one', () => {
+    const dps = (id: string) => items[id as keyof typeof items].damage / items[id as keyof typeof items].attackCooldown
+    const floor = room.items.map((i) => i.item)
+    const drops = room.monsterSpawns.flatMap((m) => m.drop ?? [])
+    expect(floor).toHaveLength(1)
+    expect(drops).toHaveLength(1)
+    expect(dps(floor[0])).toBeGreaterThan(units.hero.damage / units.hero.attackCooldown)
+    expect(dps(drops[0])).toBeGreaterThan(dps(floor[0]))
   })
 
   it('can reach every key and the exit from the hero spawn', () => {

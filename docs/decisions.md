@@ -84,7 +84,10 @@ Each milestone ends with something playable, so we can stop or change direction 
 
 **3b. Isometric renderer (a few evenings).** Swap the top-down renderer for a 2:1 isometric one using the Kenney tiles and the painted sprites, behind a switch until it works. The simulation does not change. Done when: a full run plays in isometric view with walls, fog, the exit stairs and click-to-move working, and the top-down renderer is deleted. Plan: `docs/ISOMETRIC-PLAN.md`. **Done Dec 17, 2026.**
 
-4. **Loot (a few evenings).** Item drops with rarity and prefix/suffix modifiers, inventory grid, equipment slots, stats that change combat. Done when: a better sword visibly kills faster.
+4. **Loot (a few evenings).** Item drops with rarity and prefix/suffix modifiers, inventory grid, equipment slots, stats that change combat. Done when: a better sword visibly kills faster. Split into three playable steps (see the decision record below):
+   - **4a. Weapon drops.** Monsters drop weapons; walking over a better one equips it. No inventory screen. Done when: a test shows a sword kills a monster in fewer ticks than bare hands, and the smoke-test level shows the HUD weapon change.
+   - **4b. Rarity and modifiers.** Rarity tiers and prefix/suffix modifiers on the base weapons.
+   - **4c. Inventory and slots.** Inventory grid, equipment slots, a screen to swap gear; potions and the 1–8 belt here or in milestone 5.
 5. **Content and feel (open-ended, time-boxed).** About 5 monster types (done early, Dec 17: see below), sound effects, hit feedback, balance pass for a 15-minute run, touch controls. Done when: a stranger can play a full run on a phone.
 6. **Ship.** Static deploy to a public URL.
 
@@ -96,6 +99,16 @@ Ideas that are wanted but wait for a later milestone. Nothing here gets built be
 | --- | --- |
 | Sound and a visual flash when a key is picked up or the exit opens | Milestone 5 (game feel) |
 | Monster behaviour per type, beyond chase-and-attack: e.g. bats that flit and dodge, slimes that split in two when killed, spiders that lunge, zombies that keep coming after losing aggro. Needs AI per kind in the sim, not just data, so check it against "simple chase-and-attack" in the scope first | Milestone 5 at the earliest |
+
+## Missing assets
+
+Things in the game that still draw as placeholders. Each gets a manifest id in `assets.json` when its art lands, so the swap needs no code change.
+
+| Asset | Placeholder now | Needed for |
+| --- | --- | --- |
+| Key (on the floor) | Gold diamond drawn in code (`iso-renderer.ts`, `drawFloor`) | Milestone 3 (done) |
+| Weapon on the floor | Steel sliver drawn in code (`iso-renderer.ts`, `drawFloor`); the same for every weapon | Milestone 4a |
+| Weapon icons (dagger, short sword, mace, war axe) | Not built yet: HUD shows the name as text | Milestone 4c (inventory) |
 
 ## Decision records
 
@@ -125,6 +138,21 @@ Ideas that are wanted but wait for a later milestone. Nothing here gets built be
 **Why.** The sprites already existed, and with the isometric view and furnished rooms, one monster type was what made the dungeon feel empty. Types are data only (stats in `units.json`, spawn weights in `dungeon.json`, a sprite per kind in `assets.json`), so it is a small change.
 
 **Consequences.** Every type uses the same chase-and-attack AI; they differ in hit points, speed, damage, attack rate, size and aggro range. Behaviour per type stays in the parking lot. Kinds are picked last in the generator, so existing seeds keep their maps, spawn points, keys and exit; only which monster stands on each spawn is new.
+
+### Dec 17, 2026: loot in three steps, weapons first
+
+**Decision.** Milestone 4 ships as 4a (weapon drops, auto-equip), 4b (rarity and modifiers) and 4c (inventory, slots). 4a:
+
+- **Drops are rolled at generation, not on death.** Each `MonsterSpawn` carries its `drop` (an item id or none), rolled from its own stream (`createRng(seed ^ salt)`) so loot-table edits never shift maps. `step()` stays free of randomness.
+- **A weapon replaces bare hands.** An item has `damage` and `attackCooldown`; equipped, they replace the hero's base numbers from `units.json` (which become bare hands). Combat reads them through one function; the shared stats object is never mutated.
+- **Better means more damage per second** (`damage / attackCooldown`).
+- **Content:** about 4 base weapons in `src/content/items.json` with a weighted loot list; `dropChance` per monster kind in `units.json`. Every seed has at least one weapon better than bare hands, and a test checks 2–4 drops per run across seeds.
+- **Pickup copies the keys:** weapons lie in `World.items`. Walking onto one equips it only if better, and the old weapon drops on that tile. Worse ones stay on the floor.
+- **Hand-made rooms:** `parseRoom` legend gains `items` (weapon on the floor) and `drops` (what a monster letter drops). The smoke-test level gets a dagger near the start and a zombie that drops a mace.
+
+**Why.** Auto-equip tests whether loot feels good in one evening; an inventory grid is mostly UI work that tests nothing about the loop. Rolling at generation keeps "same seed, same run" true whatever order monsters die in, and makes loot testable without playing.
+
+**Consequences.** Drops cannot depend on what happens in play (overkill, depth); none of that is in scope. Worse weapons are left behind until 4c adds an inventory.
 
 ## Risks and open questions
 

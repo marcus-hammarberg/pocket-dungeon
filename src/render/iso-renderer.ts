@@ -13,6 +13,7 @@ const FOG_TINT = 0x4a4a5a
 /** The exit stairs while keys are missing. */
 const LOCKED_TINT = 0x9a9a9a
 const KEY_COLOR = { lit: 0xf0c419, seen: 0x6e5a12 }
+const ITEM_COLOR = { lit: 0xc8d0d8, seen: 0x4a5058 }
 
 /** One creature on screen: shadow, sprite and HP bar, positioned at its feet. */
 interface CreatureView {
@@ -84,9 +85,19 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     }
   }
 
-  /** Keys have no art yet: a gold diamond on the floor, shown once explored. */
-  function drawKeys(w: World): void {
+  /** Keys and weapons have no art yet: a gold diamond and a long steel sliver on the floor, shown once explored. */
+  function drawFloor(w: World): void {
     flat.clear()
+    for (const it of w.items) {
+      if (!w.explored[Math.floor(it.y) * room.width + Math.floor(it.x)]) continue
+      const corners = [
+        { x: it.x - 0.3, y: it.y - 0.3 },
+        { x: it.x + 0.05, y: it.y - 0.05 },
+        { x: it.x + 0.3, y: it.y + 0.3 },
+        { x: it.x - 0.05, y: it.y + 0.05 },
+      ].map(gridToScreen)
+      flat.poly(corners.flatMap((p) => [p.x, p.y])).fill(isLit(w, it) ? ITEM_COLOR.lit : ITEM_COLOR.seen)
+    }
     for (const k of w.keys) {
       if (!w.explored[Math.floor(k.y) * room.width + Math.floor(k.x)]) continue
       const r = 0.22
@@ -161,7 +172,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
   function draw(w: World): void {
     placeCamera(w)
     drawMap(w)
-    drawKeys(w)
+    drawFloor(w)
     drawCreatures(w)
     hud.text = hudText(w, seed)
   }

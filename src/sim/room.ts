@@ -1,9 +1,12 @@
-import type { MonsterSpawn, Prop, Room, Vec } from './types'
+import type { FloorItem, MonsterSpawn, Prop, Room, Vec } from './types'
 
-/** Extra tile letters: a monster spawn of that kind, or a prop of that kind (which blocks its tile, turn 0). */
+/** Extra tile letters: a monster spawn of that kind, a prop of that kind (which blocks its tile, turn 0), or an item on the floor. */
 export interface Legend {
   monsters?: Record<string, string>
   props?: Record<string, string>
+  items?: Record<string, string>
+  /** Monster letter → item id that monster drops on death. */
+  drops?: Record<string, string>
 }
 
 /**
@@ -13,12 +16,14 @@ export interface Legend {
 export function parseRoom(lines: string[], legend: Legend = { monsters: { M: 'grunt' } }): Room {
   const monsterKinds = legend.monsters ?? {}
   const propKinds = legend.props ?? {}
+  const itemIds = legend.items ?? {}
   const height = lines.length
   const width = lines[0]?.length ?? 0
   const walls: boolean[] = []
   const monsterSpawns: MonsterSpawn[] = []
   const keys: Vec[] = []
   const props: Prop[] = []
+  const items: FloorItem[] = []
   let heroSpawn: Vec | undefined
   let exit: Vec | null = null
 
@@ -30,12 +35,15 @@ export function parseRoom(lines: string[], legend: Legend = { monsters: { M: 'gr
       const tile = line[x]
       const monster = monsterKinds[tile]
       const prop = propKinds[tile]
-      if (!'#.HKE'.includes(tile) && !monster && !prop) throw new Error(`Unknown room tile '${tile}' at ${x},${y}`)
+      const item = itemIds[tile]
+      if (!'#.HKE'.includes(tile) && !monster && !prop && !item) throw new Error(`Unknown room tile '${tile}' at ${x},${y}`)
       walls.push(tile === '#' || !!prop)
       const centre = { x: x + 0.5, y: y + 0.5 }
       if (tile === 'H') heroSpawn = centre
-      if (monster) monsterSpawns.push({ ...centre, kind: monster })
+      const drop = legend.drops?.[tile]
+      if (monster) monsterSpawns.push({ ...centre, kind: monster, ...(drop && { drop }) })
       if (prop) props.push({ x, y, kind: prop, turn: 0 })
+      if (item) items.push({ ...centre, item })
       if (tile === 'K') keys.push(centre)
       if (tile === 'E') {
         if (exit) throw new Error(`Room has a second exit at ${x},${y}`)
@@ -45,7 +53,7 @@ export function parseRoom(lines: string[], legend: Legend = { monsters: { M: 'gr
   })
 
   if (!heroSpawn) throw new Error('Room has no hero spawn (H)')
-  return { width, height, walls, props, heroSpawn, monsterSpawns, keys, exit }
+  return { width, height, walls, props, heroSpawn, monsterSpawns, keys, exit, items }
 }
 
 export function isWall(room: Room, x: number, y: number): boolean {

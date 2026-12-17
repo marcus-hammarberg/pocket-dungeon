@@ -1,11 +1,13 @@
 {
-  "about": "Hand-made smoke-test level, played with ?level=test: four rooms, one of each monster, every prop kind, 3 keys and the exit. About 30 seconds.",
+  "about": "Hand-made smoke-test level, played with ?level=test: four rooms, one of each monster, every prop kind, 3 keys and the exit. A dagger lies next to the hero and the zombie drops a mace. About 30 seconds.",
   "monsters": { "s": "skeleton", "z": "zombie", "x": "spider", "v": "bat", "o": "slime" },
+  "items": { "d": "dagger" },
+  "drops": { "z": "mace" },
   "props": { "T": "tableRound", "t": "tableShort", "C": "chair", "B": "barrel", "b": "barrels", "S": "barrelsStacked" },
   "tiles": [
     "#########################",
     "#.......#######.........#",
-    "#.H.....#######..s...K..#",
+    "#.Hd....#######..s...K..#",
     "#.CT............v.......#",
     "#.......#######.........#",
     "#......B#######......bS.#",

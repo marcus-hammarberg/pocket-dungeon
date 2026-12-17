@@ -9,3 +9,6 @@ export function run(world: World, ticks: number, commands: Command[] = []): void
   step(world, commands)
   for (let i = 1; i < ticks; i++) step(world, [])
 }
+
+/** A weapon that clearly beats HERO's bare hands (10 damage per 0.5 s). */
+export const SWORD = { name: 'Sword', damage: 30, attackCooldown: 0.5 }

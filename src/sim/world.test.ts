@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { distance } from './movement'
 import { parseRoom } from './room'
-import { GRUNT, HERO, run } from './test-fixtures'
+import { GRUNT, HERO, SWORD, run } from './test-fixtures'
 import { atExit, createWorld, isLit, keysHeld, step, unitAt } from './world'
 
 const OPEN = parseRoom(['##########', '#H.......#', '#........#', '##########'])
@@ -190,4 +190,45 @@ it('same commands give the same world (deterministic)', () => {
     return JSON.stringify(w)
   }
   expect(play()).toBe(play())
+})
+
+describe('loot', () => {
+  const STILL_GRUNT = { grunt: { ...GRUNT, aggroRange: 0 } } // stands still, so only the hero's damage matters
+
+  /** Ticks until the hero kills the grunt, walking over whatever lies on the tile in between. */
+  function ticksToKill(row: string): number {
+    const room = parseRoom(['######', row, '######'], { monsters: { M: 'grunt' }, items: { w: 'sword' } })
+    const w = createWorld(room, HERO, STILL_GRUNT, { sword: SWORD })
+    step(w, [{ type: 'attack', targetId: w.monsters[0].id }])
+    while (w.monsters.length > 0 && w.tick < 600) step(w, [])
+    return w.tick
+  }
+
+  it('a sword picked up on the way kills faster than bare hands', () => {
+    expect(ticksToKill('#Hw.M#')).toBeLessThan(ticksToKill('#H..M#'))
+  })
+
+  it('a monster drops its item where it dies, and walking there picks it up', () => {
+    const room = parseRoom(['######', '#H.M.#', '######'], { monsters: { M: 'grunt' }, drops: { M: 'sword' } })
+    const w = createWorld(room, HERO, STILL_GRUNT, { sword: SWORD })
+    run(w, 1, [{ type: 'attack', targetId: w.monsters[0].id }])
+    expect(w.items).toEqual([])
+    run(w, 300)
+    expect(w.monsters).toEqual([])
+    expect(w.items).toEqual([{ x: 3.5, y: 1.5, item: 'sword' }])
+    run(w, 120, [{ type: 'move', to: { x: 3.5, y: 1.5 } }])
+    expect(w.hero.weapon?.id).toBe('sword')
+  })
+
+  it('a better weapon replaces the held one, which drops on that tile; a worse one stays on the floor', () => {
+    const DAGGER = { name: 'Dagger', damage: 12, attackCooldown: 0.4 } // beats bare hands, loses to SWORD
+    const room = parseRoom(['#######', '#HdS..#', '#######'], { items: { d: 'dagger', S: 'sword' } })
+    const w = createWorld(room, HERO, {}, { dagger: DAGGER, sword: SWORD })
+    run(w, 120, [{ type: 'move', to: { x: 5.5, y: 1.5 } }])
+    expect(w.hero.weapon?.id).toBe('sword')
+    expect(w.items).toEqual([{ x: 3.5, y: 1.5, item: 'dagger' }])
+    run(w, 120, [{ type: 'move', to: { x: 1.5, y: 1.5 } }]) // back over the dagger
+    expect(w.hero.weapon?.id).toBe('sword')
+    expect(w.items).toEqual([{ x: 3.5, y: 1.5, item: 'dagger' }])
+  })
 })

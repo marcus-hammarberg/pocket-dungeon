@@ -13,6 +13,21 @@ export type Order = Command | { type: 'idle' }
 /** Where a monster starts and what it is: a key of the monster stats passed to createWorld. */
 export interface MonsterSpawn extends Vec {
   kind: string
+  /** Item id it drops on death, rolled when the dungeon is made. */
+  drop?: string
+}
+
+/** A weapon's numbers (items.json). Equipped, they replace the hero's bare-hands damage and attackCooldown. */
+export interface ItemStats {
+  name: string
+  damage: number
+  /** Seconds between attacks. */
+  attackCooldown: number
+}
+
+/** An item lying on the floor, by content id. */
+export interface FloorItem extends Vec {
+  item: string
 }
 
 /** Furniture on one tile. It blocks the tile: `walls` is true there too. */
@@ -38,6 +53,8 @@ export interface Room {
   keys: Vec[]
   /** Tile centre of the exit; null in hand-made test rooms without one. */
   exit: Vec | null
+  /** Items lying on the floor at the start. */
+  items: FloorItem[]
 }
 
 export interface UnitStats {
@@ -57,6 +74,8 @@ export interface UnitStats {
   lightRadius?: number
   /** HP regained per second. */
   regen?: number
+  /** Monsters only: chance in [0, 1] to carry a drop. */
+  dropChance?: number
 }
 
 export interface Unit {
@@ -73,6 +92,10 @@ export interface Unit {
   path: Vec[]
   /** Ticks until a chasing unit plans its path again. */
   repathIn: number
+  /** Monsters only: item id dropped on death. */
+  drop?: string
+  /** Hero only: the equipped weapon, or null for bare hands. */
+  weapon: (ItemStats & { id: string }) | null
 }
 
 export interface World {
@@ -84,5 +107,9 @@ export interface World {
   explored: boolean[]
   /** Keys still lying in the dungeon. The hero holds the rest of `room.keys`. */
   keys: Vec[]
+  /** Weapons lying on the floor. */
+  items: FloorItem[]
+  /** Every item id the run knows (items.json), to look up what lies on the floor. */
+  itemStats: Record<string, ItemStats>
   status: 'playing' | 'dead' | 'won'
 }

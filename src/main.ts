@@ -1,10 +1,12 @@
 import { Application } from 'pixi.js'
 import dungeon from './content/dungeon.json'
+import items from './content/items.json'
 import units from './content/units.json'
 import { loadArt } from './render/assets'
 import { createIsoRenderer } from './render/iso-renderer'
 import testLevel from './content/test-level.json'
 import { generateDungeon } from './sim/generate'
+import { rollDrops } from './sim/loot'
 import { parseRoom } from './sim/room'
 import type { Command, World } from './sim/types'
 import { TICKS_PER_SECOND, createWorld, keysHeld, step, unitAt } from './sim/world'
@@ -32,7 +34,8 @@ document.body.appendChild(app.canvas)
 // ?level=test plays the small hand-made level in src/content/test-level.json: a 30-second check of the whole game.
 const testing = new URL(location.href).searchParams.get('level') === 'test'
 const room = testing ? parseRoom(testLevel.tiles, testLevel) : generateDungeon(seed, dungeon).room
-const world = createWorld(room, units.hero, units.monsters)
+if (!testing) rollDrops(room, seed, units.hero, units.monsters, items)
+const world = createWorld(room, units.hero, units.monsters, items)
 const renderer = createIsoRenderer(app, seed, await loadArt(), world)
 const pending: Command[] = []
 const end = document.querySelector<HTMLDialogElement>('#end')!
