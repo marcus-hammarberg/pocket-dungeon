@@ -86,7 +86,13 @@ Each milestone ends with something playable, so we can stop or change direction 
 
 4. **Loot (a few evenings).** Item drops with rarity and prefix/suffix modifiers, inventory grid, equipment slots, stats that change combat. Done when: a better sword visibly kills faster. Split into three playable steps (see the decision record below):
    - **4a. Weapon drops.** Monsters drop weapons; walking over a better one equips it. No inventory screen. Done when: a test shows a sword kills a monster in fewer ticks than bare hands, and the smoke-test level shows the HUD weapon change.
-   - **4b. Rarity and modifiers.** Rarity tiers and prefix/suffix modifiers on the base weapons.
+   - **4b. Rarity and modifiers.** Rarity tiers and prefix/suffix modifiers on the base weapons. Not yet grilled; to settle first:
+     - **Rolled items, not ids.** In 4a an item is only a content id: `MonsterSpawn.drop`, `FloorItem.item` and the hero's `weapon` all point at an `items.json` entry. A rolled item (base + rarity + modifiers) needs its own data, so those three must carry an item value instead of an id. It is still rolled at generation, in `rollDrops`, from the loot stream.
+     - How many rarity tiers, how likely each is, and what a tier means (more modifiers? bigger numbers?).
+     - Which modifiers, and what they change. A weapon has only `damage` and `attackCooldown` today; anything else (hit points, speed, light radius) means the hero's numbers come from gear too, not just the attack.
+     - Names: how prefix + base + suffix read ("Heavy Mace of Embers"), with our own words, nothing taken from Diablo.
+     - "Better" for auto-equip stays damage per second, unless modifiers add stats it can't compare. That may force 4c's inventory sooner.
+     - How rarity shows with no art yet: colour of the floor sliver and of the HUD name.
    - **4c. Inventory and slots.** Inventory grid, equipment slots, a screen to swap gear; potions and the 1–8 belt here or in milestone 5.
 5. **Content and feel (open-ended, time-boxed).** About 5 monster types (done early, Dec 17: see below), sound effects, hit feedback, balance pass for a 15-minute run, touch controls. Done when: a stranger can play a full run on a phone.
 6. **Ship.** Static deploy to a public URL.
@@ -108,7 +114,10 @@ Things in the game that still draw as placeholders. Each gets a manifest id in `
 | --- | --- | --- |
 | Key (on the floor) | Gold diamond drawn in code (`iso-renderer.ts`, `drawFloor`) | Milestone 3 (done) |
 | Weapon on the floor | Steel sliver drawn in code (`iso-renderer.ts`, `drawFloor`); the same for every weapon | Milestone 4a |
-| Weapon icons (dagger, short sword, mace, war axe) | Not built yet: HUD shows the name as text | Milestone 4c (inventory) |
+| Weapon icons (dagger, short sword, mace, war axe) | Not built yet: HUD shows the name as text. One small sprite per weapon could also replace the floor sliver | Milestone 4c (inventory) |
+| HUD | One line of plain white text (`hud.ts`): seed, HP, weapon, keys | Milestone 5 (feel) |
+| Win and lose screen | Plain HTML `<dialog>` in `index.html` | Milestone 5 (feel) |
+| Sound effects: hit, monster death, key pickup, exit opening, weapon pickup | None; the game is silent. Source: Kenney or Freesound (see Audio above) | Milestone 5 (feel) |
 
 ## Decision records
 
