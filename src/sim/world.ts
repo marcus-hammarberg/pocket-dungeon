@@ -1,6 +1,7 @@
 import { distance, followPath, nudge } from './movement'
 import { findPath } from './path'
-import type { Command, ItemStats, Room, Unit, UnitStats, Vec, World } from './types'
+import { dps, makeItem, type ItemContent } from './item'
+import type { Command, Item, Room, Unit, UnitStats, Vec, World } from './types'
 
 export const TICKS_PER_SECOND = 60
 const TICK_DT = 1 / TICKS_PER_SECOND
@@ -11,18 +12,15 @@ const REPATH_TICKS = 15
 /** A monster gives up if the walk to the hero is longer than this many times its aggro range. */
 const CHASE_LIMIT = 2
 
-/** `monsterStats` maps each monster kind in the room to its stats (units.json `monsters`); `itemStats` each item id (items.json). */
+/** `monsterStats` maps each monster kind in the room to its stats (units.json `monsters`); `items` is items.json, to build what lies on the floor and drops. */
 export function createWorld(
   room: Room,
   heroStats: UnitStats,
   monsterStats: Record<string, UnitStats>,
-  itemStats: Record<string, ItemStats> = {},
+  items: ItemContent = { weapons: {} },
 ): World {
-  for (const id of [...room.items.map((i) => i.item), ...room.monsterSpawns.flatMap((m) => m.drop ?? [])]) {
-    if (!itemStats[id]) throw new Error(`No stats for item '${id}'`)
-  }
   let nextId = 1
-  const spawn = (pos: Vec, kind: string, stats: UnitStats | undefined, drop?: string): Unit => {
+  const spawn = (pos: Vec, kind: string, stats: UnitStats | undefined, drop?: Item): Unit => {
     if (!stats) throw new Error(`No stats for monster kind '${kind}'`)
     return {
       id: nextId++,
@@ -42,11 +40,10 @@ export function createWorld(
     tick: 0,
     room,
     hero: spawn(room.heroSpawn, 'hero', heroStats),
-    monsters: room.monsterSpawns.map((p) => spawn(p, p.kind, monsterStats[p.kind], p.drop)),
+    monsters: room.monsterSpawns.map((p) => spawn(p, p.kind, monsterStats[p.kind], p.drop && makeItem(p.drop, items))),
     explored: room.walls.map(() => false),
     keys: room.keys.map((k) => ({ ...k })),
-    items: room.items.map((i) => ({ ...i })),
-    itemStats,
+    items: room.items.map((i) => ({ x: i.x, y: i.y, item: makeItem(i.item, items) })),
     status: 'playing',
   }
   markExplored(world)
@@ -137,20 +134,15 @@ function engage(attacker: Unit, target: Unit, room: Room, maxPath: number): void
   followPath(attacker, room, TICK_DT)
 }
 
-/** Damage per second, the measure of "better". */
-export function dps(s: { damage: number; attackCooldown: number }): number {
-  return s.damage / s.attackCooldown
-}
-
 /** Standing on a better weapon equips it; the old one drops on that tile. Worse ones stay on the floor. */
 function pickUp(world: World): void {
   const hero = world.hero
   const here = world.items.filter((i) => sameTile(i, hero.pos))
-  const best = here.sort((a, b) => dps(world.itemStats[b.item]) - dps(world.itemStats[a.item]))[0]
-  if (!best || dps(world.itemStats[best.item]) <= dps(hero.weapon ?? hero.stats)) return
+  const best = here.sort((a, b) => dps(b.item) - dps(a.item))[0]
+  if (!best || dps(best.item) <= dps(hero.weapon ?? hero.stats)) return
   world.items = world.items.filter((i) => i !== best)
-  if (hero.weapon) world.items.push({ x: best.x, y: best.y, item: hero.weapon.id })
-  hero.weapon = { id: best.item, ...world.itemStats[best.item] }
+  if (hero.weapon) world.items.push({ x: best.x, y: best.y, item: hero.weapon })
+  hero.weapon = best.item
 }
 
 function actHero(world: World): void {

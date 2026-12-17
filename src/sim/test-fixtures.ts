@@ -10,5 +10,5 @@ export function run(world: World, ticks: number, commands: Command[] = []): void
   for (let i = 1; i < ticks; i++) step(world, [])
 }
 
-/** A weapon that clearly beats HERO's bare hands (10 damage per 0.5 s). */
+/** A weapon that clearly beats HERO's bare hands (10 damage per 0.5 s), and kills GRUNT in one hit. */
 export const SWORD = { name: 'Sword', damage: 30, attackCooldown: 0.5 }

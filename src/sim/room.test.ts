@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import testLevel from '../content/test-level.json'
 import items from '../content/items.json'
 import units from '../content/units.json'
+import { dps, makeItem } from './item'
 import { findPath } from './path'
+import type { ItemSpec } from './types'
 import { isWall, parseRoom } from './room'
 import { createWorld } from './world'
 
@@ -59,14 +61,17 @@ describe('the shipped test level (?level=test)', () => {
     expect(() => createWorld(room, units.hero, units.monsters, items)).not.toThrow()
   })
 
-  it('has a weapon on the floor and a monster that drops a better one', () => {
-    const dps = (id: string) => items[id as keyof typeof items].damage / items[id as keyof typeof items].attackCooldown
-    const floor = room.items.map((i) => i.item)
-    const drops = room.monsterSpawns.flatMap((m) => m.drop ?? [])
-    expect(floor).toHaveLength(1)
-    expect(drops).toHaveLength(1)
-    expect(dps(floor[0])).toBeGreaterThan(units.hero.damage / units.hero.attackCooldown)
-    expect(dps(drops[0])).toBeGreaterThan(dps(floor[0]))
+  it('shows every rarity: a Plain dagger on the floor, a Fine drop from the spider, a Rare from the zombie, each better than the last', () => {
+    const made = (spec: ItemSpec) => makeItem(spec, items)
+    const drop = (kind: string) => made(room.monsterSpawns.find((m) => m.kind === kind)!.drop!)
+    expect(room.items.map((i) => made(i.item).name)).toEqual(['Dagger'])
+    expect(room.monsterSpawns.filter((m) => m.drop)).toHaveLength(2)
+    const [dagger, fine, rare] = [made(room.items[0].item), drop('spider'), drop('zombie')]
+    expect([dagger.rarity, fine.rarity, rare.rarity]).toEqual(['plain', 'fine', 'rare'])
+    expect(rare.name).toBe('Honed Mace of Wasps')
+    expect(dps(dagger)).toBeGreaterThan(dps(units.hero))
+    expect(dps(fine)).toBeGreaterThan(dps(dagger))
+    expect(dps(rare)).toBeGreaterThan(dps(fine))
   })
 
   it('can reach every key and the exit from the hero spawn', () => {

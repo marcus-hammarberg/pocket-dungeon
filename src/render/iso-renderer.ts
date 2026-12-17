@@ -1,9 +1,9 @@
 import { Application, Container, Graphics, Sprite, Text } from 'pixi.js'
-import type { Unit, Vec, World } from '../sim/types'
+import type { Rarity, Unit, Vec, World } from '../sim/types'
 import { isLit } from '../sim/world'
 import type { Art, SpriteArt, SpriteId } from './assets'
 import { HP_BAR, ISO_VIEW_TILES, SHADOW_ALPHA, TILE_H, TILE_W } from './config'
-import { hudText } from './hud'
+import { hudText, weaponText } from './hud'
 import { RANK, depthKey, gridToScreen, screenToGrid } from './iso'
 import decor from '../content/decor.json'
 import { pickPieces } from './tiles'
@@ -13,7 +13,12 @@ const FOG_TINT = 0x4a4a5a
 /** The exit stairs while keys are missing. */
 const LOCKED_TINT = 0x9a9a9a
 const KEY_COLOR = { lit: 0xf0c419, seen: 0x6e5a12 }
-const ITEM_COLOR = { lit: 0xc8d0d8, seen: 0x4a5058 }
+/** Placeholder rarity colours, for the floor sliver and the HUD weapon line. Gold is kept for keys. */
+const RARITY_COLOR: Record<Rarity, { lit: number; seen: number }> = {
+  plain: { lit: 0xc8d0d8, seen: 0x4a5058 },
+  fine: { lit: 0x5fd35f, seen: 0x245224 },
+  rare: { lit: 0xb57bff, seen: 0x43295f },
+}
 
 /** One creature on screen: shadow, sprite and HP bar, positioned at its feet. */
 interface CreatureView {
@@ -38,7 +43,9 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
   scene.addChild(floors, flat, standing)
   const hud = new Text({ text: '', style: { fill: 0xffffff, fontSize: 18, fontFamily: 'sans-serif' } })
   hud.position.set(12, 12)
-  app.stage.addChild(scene, hud)
+  const weaponHud = new Text({ text: '', style: { fill: 0xffffff, fontSize: 18, fontFamily: 'sans-serif' } })
+  weaponHud.position.set(12, 36)
+  app.stage.addChild(scene, hud, weaponHud)
 
   const { room } = w
   /** The static map, built once per run: every piece with the cell index it takes its fog from. */
@@ -85,7 +92,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     }
   }
 
-  /** Keys and weapons have no art yet: a gold diamond and a long steel sliver on the floor, shown once explored. */
+  /** Keys and weapons have no art yet: a gold diamond and a long sliver in the rarity's colour on the floor, shown once explored. */
   function drawFloor(w: World): void {
     flat.clear()
     for (const it of w.items) {
@@ -96,7 +103,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
         { x: it.x + 0.3, y: it.y + 0.3 },
         { x: it.x - 0.05, y: it.y + 0.05 },
       ].map(gridToScreen)
-      flat.poly(corners.flatMap((p) => [p.x, p.y])).fill(isLit(w, it) ? ITEM_COLOR.lit : ITEM_COLOR.seen)
+      flat.poly(corners.flatMap((p) => [p.x, p.y])).fill(RARITY_COLOR[it.item.rarity][isLit(w, it) ? 'lit' : 'seen'])
     }
     for (const k of w.keys) {
       if (!w.explored[Math.floor(k.y) * room.width + Math.floor(k.x)]) continue
@@ -175,6 +182,8 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     drawFloor(w)
     drawCreatures(w)
     hud.text = hudText(w, seed)
+    weaponHud.text = weaponText(w)
+    weaponHud.tint = w.hero.weapon ? RARITY_COLOR[w.hero.weapon.rarity].lit : 0xffffff
   }
 
   function toWorld(screen: Vec): Vec {

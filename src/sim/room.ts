@@ -1,13 +1,16 @@
-import type { FloorItem, MonsterSpawn, Prop, Room, Vec } from './types'
+import type { ItemSpec, MonsterSpawn, Prop, Room, RoomItem, Vec } from './types'
 
 /** Extra tile letters: a monster spawn of that kind, a prop of that kind (which blocks its tile, turn 0), or an item on the floor. */
 export interface Legend {
   monsters?: Record<string, string>
   props?: Record<string, string>
-  items?: Record<string, string>
-  /** Monster letter → item id that monster drops on death. */
-  drops?: Record<string, string>
+  /** A string is a Plain item of that base; an object is a rolled item. */
+  items?: Record<string, string | ItemSpec>
+  /** Monster letter → what that monster drops on death, as in `items`. */
+  drops?: Record<string, string | ItemSpec>
 }
+
+const spec = (item: string | ItemSpec): ItemSpec => (typeof item === 'string' ? { base: item } : item)
 
 /**
  * `#` wall, `.` floor, `H` hero spawn, `K` key, `E` exit, plus the legend's letters
@@ -23,7 +26,7 @@ export function parseRoom(lines: string[], legend: Legend = { monsters: { M: 'gr
   const monsterSpawns: MonsterSpawn[] = []
   const keys: Vec[] = []
   const props: Prop[] = []
-  const items: FloorItem[] = []
+  const items: RoomItem[] = []
   let heroSpawn: Vec | undefined
   let exit: Vec | null = null
 
@@ -41,9 +44,9 @@ export function parseRoom(lines: string[], legend: Legend = { monsters: { M: 'gr
       const centre = { x: x + 0.5, y: y + 0.5 }
       if (tile === 'H') heroSpawn = centre
       const drop = legend.drops?.[tile]
-      if (monster) monsterSpawns.push({ ...centre, kind: monster, ...(drop && { drop }) })
+      if (monster) monsterSpawns.push({ ...centre, kind: monster, ...(drop && { drop: spec(drop) }) })
       if (prop) props.push({ x, y, kind: prop, turn: 0 })
-      if (item) items.push({ ...centre, item })
+      if (item) items.push({ ...centre, item: spec(item) })
       if (tile === 'K') keys.push(centre)
       if (tile === 'E') {
         if (exit) throw new Error(`Room has a second exit at ${x},${y}`)

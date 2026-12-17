@@ -13,8 +13,8 @@ export type Order = Command | { type: 'idle' }
 /** Where a monster starts and what it is: a key of the monster stats passed to createWorld. */
 export interface MonsterSpawn extends Vec {
   kind: string
-  /** Item id it drops on death, rolled when the dungeon is made. */
-  drop?: string
+  /** What it drops on death, rolled when the dungeon is made. */
+  drop?: ItemSpec
 }
 
 /** A weapon's numbers (items.json). Equipped, they replace the hero's bare-hands damage and attackCooldown. */
@@ -25,9 +25,36 @@ export interface ItemStats {
   attackCooldown: number
 }
 
-/** An item lying on the floor, by content id. */
+/** One rolled modifier: a key of items.json `modifiers` and its rolled value. */
+export interface Mod {
+  id: string
+  value: number
+}
+
+/** A rolled item as data: a base weapon (items.json `weapons` key) and up to one prefix and one suffix. */
+export interface ItemSpec {
+  base: string
+  prefix?: Mod
+  suffix?: Mod
+}
+
+/** Derived from the modifier count, never stored apart: 0 plain, 1 fine, 2 rare. */
+export type Rarity = 'plain' | 'fine' | 'rare'
+
+/** A built item (makeItem): its name and effective numbers, modifiers included. */
+export interface Item extends ItemStats {
+  spec: ItemSpec
+  rarity: Rarity
+}
+
+/** An item lying on the floor at the start, as a spec (hand-made or generated). */
+export interface RoomItem extends Vec {
+  item: ItemSpec
+}
+
+/** An item lying on the floor during play. */
 export interface FloorItem extends Vec {
-  item: string
+  item: Item
 }
 
 /** Furniture on one tile. It blocks the tile: `walls` is true there too. */
@@ -54,7 +81,7 @@ export interface Room {
   /** Tile centre of the exit; null in hand-made test rooms without one. */
   exit: Vec | null
   /** Items lying on the floor at the start. */
-  items: FloorItem[]
+  items: RoomItem[]
 }
 
 export interface UnitStats {
@@ -92,10 +119,10 @@ export interface Unit {
   path: Vec[]
   /** Ticks until a chasing unit plans its path again. */
   repathIn: number
-  /** Monsters only: item id dropped on death. */
-  drop?: string
+  /** Monsters only: the item dropped on death. */
+  drop?: Item
   /** Hero only: the equipped weapon, or null for bare hands. */
-  weapon: (ItemStats & { id: string }) | null
+  weapon: Item | null
 }
 
 export interface World {
@@ -109,7 +136,5 @@ export interface World {
   keys: Vec[]
   /** Weapons lying on the floor. */
   items: FloorItem[]
-  /** Every item id the run knows (items.json), to look up what lies on the floor. */
-  itemStats: Record<string, ItemStats>
   status: 'playing' | 'dead' | 'won'
 }

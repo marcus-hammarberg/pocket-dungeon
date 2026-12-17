@@ -119,9 +119,10 @@ Things in the game that still draw as placeholders. Each gets a manifest id in `
 | Asset | Placeholder now | Needed for |
 | --- | --- | --- |
 | Key (on the floor) | Gold diamond drawn in code (`iso-renderer.ts`, `drawFloor`) | Milestone 3 (done) |
-| Weapon on the floor | Steel sliver drawn in code (`iso-renderer.ts`, `drawFloor`); the same for every weapon, so the old weapon dropped on pickup looks like the new one never left | Milestone 4a |
+| Weapon on the floor | Sliver drawn in code (`iso-renderer.ts`, `drawFloor`), tinted by rarity; the same shape for every weapon, so the old weapon dropped on pickup looks like the new one never left | Milestone 4a |
 | Weapon icons (dagger, short sword, mace, war axe) | Not built yet: HUD shows the name as text. One small sprite per weapon could also replace the floor sliver | Milestone 4c (inventory) |
-| HUD | One line of plain white text (`hud.ts`): seed, HP, weapon, keys | Milestone 5 (feel) |
+| HUD | Two lines of plain text (`hud.ts`): seed, HP and keys; then the weapon, tinted by rarity | Milestone 5 (feel) |
+| Rarity look (Plain, Fine, Rare) | Colour constants in code (`iso-renderer.ts`, `RARITY_COLOR`): steel, green, violet | Milestone 5 (feel) |
 | Win and lose screen | Plain HTML `<dialog>` in `index.html` | Milestone 5 (feel) |
 | Sound effects: hit, monster death, key pickup, exit opening, weapon pickup | None; the game is silent. Source: Kenney or Freesound (see Audio above) | Milestone 5 (feel) |
 
