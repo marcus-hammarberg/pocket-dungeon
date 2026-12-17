@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import testLevel from '../content/test-level.json'
+import units from '../content/units.json'
+import { findPath } from './path'
 import { isWall, parseRoom } from './room'
+import { createWorld } from './world'
 
 describe('parseRoom', () => {
   it('reads keys and the exit, both on floor', () => {
@@ -40,5 +44,23 @@ describe('parseRoom', () => {
     expect(() => parseRoom(['H..', '..'])).toThrow(/length/)
     expect(() => parseRoom(['H?'])).toThrow(/Unknown room tile/)
     expect(() => parseRoom(['..'])).toThrow(/hero spawn/)
+  })
+})
+
+describe('the shipped test level (?level=test)', () => {
+  const room = parseRoom(testLevel.tiles, testLevel)
+
+  it('has 3 keys, an exit, every monster kind and props', () => {
+    expect(room.keys).toHaveLength(3)
+    expect(room.exit).not.toBeNull()
+    expect(new Set(room.monsterSpawns.map((m) => m.kind))).toEqual(new Set(Object.keys(units.monsters)))
+    expect(room.props.length).toBeGreaterThan(0)
+    expect(() => createWorld(room, units.hero, units.monsters)).not.toThrow()
+  })
+
+  it('can reach every key and the exit from the hero spawn', () => {
+    for (const goal of [...room.keys, room.exit!]) {
+      expect(findPath(room, room.heroSpawn, goal), `${goal.x},${goal.y}`).not.toBeNull()
+    }
   })
 })

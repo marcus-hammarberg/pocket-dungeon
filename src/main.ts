@@ -4,7 +4,9 @@ import units from './content/units.json'
 import { loadArt } from './render/assets'
 import { createIsoRenderer } from './render/iso-renderer'
 import { createRenderer } from './render/renderer'
+import testLevel from './content/test-level.json'
 import { generateDungeon } from './sim/generate'
+import { parseRoom } from './sim/room'
 import type { Command, World } from './sim/types'
 import { TICKS_PER_SECOND, createWorld, keysHeld, step, unitAt } from './sim/world'
 
@@ -28,7 +30,10 @@ const app = new Application()
 await app.init({ resizeTo: window, background: '#000000', antialias: true })
 document.body.appendChild(app.canvas)
 
-const world = createWorld(generateDungeon(seed, dungeon).room, units.hero, units.monsters)
+// ?level=test plays the small hand-made level in src/content/test-level.json: a 30-second check of the whole game.
+const testing = new URL(location.href).searchParams.get('level') === 'test'
+const room = testing ? parseRoom(testLevel.tiles, testLevel) : generateDungeon(seed, dungeon).room
+const world = createWorld(room, units.hero, units.monsters)
 // Isometric is the default; ?view=top keeps the old top-down renderer for one more commit, as the rollback path.
 const iso =
   new URL(location.href).searchParams.get('view') === 'top'
@@ -43,6 +48,7 @@ end.querySelector('#again')!.addEventListener('click', () => location.reload())
 end.querySelector('#new')!.addEventListener('click', () => {
   const url = new URL(location.href)
   url.searchParams.delete('seed') // readSeed picks a new one
+  url.searchParams.delete('level')
   location.assign(url)
 })
 
