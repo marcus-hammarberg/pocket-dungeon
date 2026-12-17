@@ -76,6 +76,18 @@ describe('pickPieces', () => {
     expect([...used].sort()).toEqual(['dirt', 'floor', 'stoneUneven', 'stoneWallAged', 'wall', 'wallCorner', 'wallHalf'])
   })
 
+  it('marks every floor piece flat, worn and patched ones too, so keys and items draw on top of them', () => {
+    const decor: Decor = {
+      floor: { worn: { chance: 0.5, tiles: ['stoneUneven'] }, patches: { chance: 0.5, size: 2, fill: 1, materials: [['planks']] } },
+      wall: { chance: 0, tiles: [] },
+    }
+    const room = parseRoom(['##########', '#H.......#', '#........#', '#........#', '#........#', '##########'])
+    const pieces = pickPieces(room, 7, decor)
+    const flatIds = new Set(pieces.filter((p) => p.flat).map((p) => p.id))
+    expect([...flatIds].sort()).toEqual(['floor', 'planks', 'stoneUneven'])
+    expect(pieces.filter((p) => p.id.startsWith('wall') && p.flat)).toEqual([])
+  })
+
   it('puts the spiral stairs on the exit, on top of its floor', () => {
     const room = ['#####', '#...#', '#H.E#', '#...#', '#####']
     expect(at(room, 3, 2)).toEqual(['exit S', 'floor N', 'wallHalf W'])

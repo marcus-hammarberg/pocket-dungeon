@@ -10,6 +10,8 @@ export interface Piece {
   dir: Dir
   /** Ground depth (x + y) of the point the piece is sorted by. */
   depth: number
+  /** A floor tile, plain or varied: drawn under keys, items and everything standing. */
+  flat?: true
 }
 
 /** Look settings from src/content/decor.json. A tile listed twice is picked twice as often. */
@@ -69,6 +71,7 @@ export function pickPieces(room: Room, seed = 0, decor: Decor = NO_DECOR): Piece
         if (hash(x, y, 2) < patches.fill) floor = pick(pick(patches.materials, hash(bx, by, 3)), hash(x, y, 4))
       } else if (hash(x, y, 5) < worn.chance) floor = pick(worn.tiles, hash(x, y, 6))
       add(floor, floor === 'floor' ? 'N' : pick(DIRS, hash(x, y, 7)), d + 1)
+      pieces[pieces.length - 1].flat = true
       if (exit && exit.x === x && exit.y === y) add('exit', 'S', d + 1)
       if (prop) add(prop.kind, TURN_DIR[prop.turn], d + 1)
 

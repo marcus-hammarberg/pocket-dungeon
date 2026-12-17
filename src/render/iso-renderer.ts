@@ -47,7 +47,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     const tile = art.tiles[piece.id]
     const sprite = place(new Sprite(tile.textures[piece.dir]), tile.anchor, { x: piece.x + 0.5, y: piece.y + 0.5 })
     sprite.scale.y = tile.scaleY
-    if (piece.id === 'floor') floors.addChild(sprite)
+    if (piece.flat) floors.addChild(sprite)
     else {
       sprite.zIndex = depthKey(piece.depth, piece.id === 'exit' ? RANK.exit : RANK.wall)
       standing.addChild(sprite)
