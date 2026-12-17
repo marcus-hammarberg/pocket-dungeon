@@ -86,7 +86,7 @@ Each milestone ends with something playable, so we can stop or change direction 
 
 4. **Loot (a few evenings).** Item drops with rarity and prefix/suffix modifiers, inventory grid, equipment slots, stats that change combat. Done when: a better sword visibly kills faster. Split into three playable steps (see the decision record below):
    - **4a. Weapon drops.** Monsters drop weapons; walking over a better one equips it. No inventory screen. Done when: a test shows a sword kills a monster in fewer ticks than bare hands, and the smoke-test level shows the HUD weapon change.
-   - **4b. Rarity and modifiers.** Rarity tiers and prefix/suffix modifiers on the base weapons. Grilled and settled Dec 17, 2026:
+   - **4b. Rarity and modifiers.** Rarity tiers and prefix/suffix modifiers on the base weapons. Grilled and settled Dec 17, 2026. **Done Dec 17, 2026.**
      - **Rolled items, not ids.** In 4a an item is only a content id: `MonsterSpawn.drop`, `FloorItem.item` and the hero's `weapon` all point at an `items.json` entry. A rolled item (base + rarity + modifiers) needs its own data, so those three must carry an item value instead of an id. It is still rolled at generation, in `rollDrops`, from the loot stream.
      - **Modifiers change weapon stats only:** damage and attack speed. "Better" for auto-equip stays damage per second, so 4c's inventory is not pulled forward. Modifiers on hero stats (hit points, speed, light radius) wait for 4c, where the player can choose.
      - **Three tiers; a tier means how many modifiers:** Plain (0 modifiers, 60%), Fine (1, prefix or suffix, 30%), Rare (2, prefix and suffix, 10%). Odds live in `items.json`. Tiers do not scale the numbers; add that only if Rare feels flat in play.
