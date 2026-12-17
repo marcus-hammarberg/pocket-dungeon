@@ -86,13 +86,16 @@ Each milestone ends with something playable, so we can stop or change direction 
 
 4. **Loot (a few evenings).** Item drops with rarity and prefix/suffix modifiers, inventory grid, equipment slots, stats that change combat. Done when: a better sword visibly kills faster. Split into three playable steps (see the decision record below):
    - **4a. Weapon drops.** Monsters drop weapons; walking over a better one equips it. No inventory screen. Done when: a test shows a sword kills a monster in fewer ticks than bare hands, and the smoke-test level shows the HUD weapon change.
-   - **4b. Rarity and modifiers.** Rarity tiers and prefix/suffix modifiers on the base weapons. Not yet grilled; to settle first:
+   - **4b. Rarity and modifiers.** Rarity tiers and prefix/suffix modifiers on the base weapons. Grilled and settled Dec 17, 2026:
      - **Rolled items, not ids.** In 4a an item is only a content id: `MonsterSpawn.drop`, `FloorItem.item` and the hero's `weapon` all point at an `items.json` entry. A rolled item (base + rarity + modifiers) needs its own data, so those three must carry an item value instead of an id. It is still rolled at generation, in `rollDrops`, from the loot stream.
-     - How many rarity tiers, how likely each is, and what a tier means (more modifiers? bigger numbers?).
-     - Which modifiers, and what they change. A weapon has only `damage` and `attackCooldown` today; anything else (hit points, speed, light radius) means the hero's numbers come from gear too, not just the attack.
-     - Names: how prefix + base + suffix read ("Heavy Mace of Embers"), with our own words, nothing taken from Diablo.
-     - "Better" for auto-equip stays damage per second, unless modifiers add stats it can't compare. That may force 4c's inventory sooner.
-     - How rarity shows with no art yet: colour of the floor sliver and of the HUD name.
+     - **Modifiers change weapon stats only:** damage and attack speed. "Better" for auto-equip stays damage per second, so 4c's inventory is not pulled forward. Modifiers on hero stats (hit points, speed, light radius) wait for 4c, where the player can choose.
+     - **Three tiers; a tier means how many modifiers:** Plain (0 modifiers, 60%), Fine (1, prefix or suffix, 30%), Rare (2, prefix and suffix, 10%). Odds live in `items.json`. Tiers do not scale the numbers; add that only if Rare feels flat in play.
+     - **Modifiers:** prefix flat damage +2 to +5 (`damage + n`); prefix percent damage +10% to +30% (`damage × (1 + p)`); suffix attack speed 10% to 25% faster (`attackCooldown × (1 − p)`). Applied in that order. Values are whole numbers or whole percents, rolled from the loot stream. Effective stats are computed once, when the item is made, and stored on it, so combat and `dps()` do not change. No negative modifiers.
+     - **Names:** one fixed word per modifier, stored on the modifier entry: Honed (flat), Grim (percent), of Wasps (speed). For example "Honed Mace of Wasps"; a Plain item keeps its base name. The words avoid the original's affix names (Heavy, Sharp, Savage, of Speed, of Haste…).
+     - **How rarity shows:** Plain white/steel, Fine green, Rare violet (gold stays for keys). The floor sliver is tinted by rarity with the lit/seen pair; the colours are a renderer constant. The weapon moves to its own HUD line, tinted, with name and effective numbers. No labels on floor items.
+     - **Item shape:** `{ base, prefix?, suffix? }`, each modifier `{ id, value }`; rarity is derived from the count (0 Plain, 1 Fine, 2 Rare), never stored. One `makeItem(spec, content)` builds name, rarity and effective stats; `rollDrops`, `parseRoom` and tests all use it. Level JSON takes a string (a Plain item, so existing legends still work) or a spec object.
+     - **Smoke-test level shows all three tiers:** the Plain dagger by the hero, a Fine Grim short sword from the spider, a Rare Honed Mace of Wasps from the zombie.
+     - **Done when:** in `?level=test` the HUD weapon line goes white, green, violet within 30 seconds, and these tests pass: a Rare mace kills in fewer ticks than a Plain one; `makeItem` gives the expected name and stats for a fixed spec (honed 5 + wasps 20 on a mace: "Honed Mace of Wasps", 25 damage, 0.64 s); across 300 seeds every rolled value is in its range and all three tiers appear (no exact-odds check); the smoke level's zombie drop is that Rare mace. Existing loot tests stay green. Colours and HUD are checked by eye.
    - **4c. Inventory and slots.** Inventory grid, equipment slots, a screen to swap gear; potions and the 1–8 belt here or in milestone 5.
 5. **Content and feel (open-ended, time-boxed).** About 5 monster types (done early, Dec 17: see below), sound effects, hit feedback, balance pass for a 15-minute run, touch controls. Done when: a stranger can play a full run on a phone.
 6. **Ship.** Static deploy to a public URL.
@@ -105,6 +108,9 @@ Ideas that are wanted but wait for a later milestone. Nothing here gets built be
 | --- | --- |
 | Sound and a visual flash when a key is picked up or the exit opens | Milestone 5 (game feel) |
 | Monster behaviour per type, beyond chase-and-attack: e.g. bats that flit and dodge, slimes that split in two when killed, spiders that lunge, zombies that keep coming after losing aggro. Needs AI per kind in the sim, not just data, so check it against "simple chase-and-attack" in the scope first | Milestone 5 at the earliest |
+| Negative ("cursed") modifiers, e.g. a rusty weapon that hits harder but slower | 4c, once the player chooses what to keep |
+| Modifier words that grow with the rolled value (Honed, Keen, Razor) | After 4b, data only |
+| Names or tooltips on floor items when hovered | 4c (inventory) |
 
 ## Missing assets
 
@@ -113,7 +119,7 @@ Things in the game that still draw as placeholders. Each gets a manifest id in `
 | Asset | Placeholder now | Needed for |
 | --- | --- | --- |
 | Key (on the floor) | Gold diamond drawn in code (`iso-renderer.ts`, `drawFloor`) | Milestone 3 (done) |
-| Weapon on the floor | Steel sliver drawn in code (`iso-renderer.ts`, `drawFloor`); the same for every weapon | Milestone 4a |
+| Weapon on the floor | Steel sliver drawn in code (`iso-renderer.ts`, `drawFloor`); the same for every weapon, so the old weapon dropped on pickup looks like the new one never left | Milestone 4a |
 | Weapon icons (dagger, short sword, mace, war axe) | Not built yet: HUD shows the name as text. One small sprite per weapon could also replace the floor sliver | Milestone 4c (inventory) |
 | HUD | One line of plain white text (`hud.ts`): seed, HP, weapon, keys | Milestone 5 (feel) |
 | Win and lose screen | Plain HTML `<dialog>` in `index.html` | Milestone 5 (feel) |
