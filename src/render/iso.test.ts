@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { parseRoom } from '../sim/room'
 import { RANK, depthKey, gridToScreen, screenToGrid } from './iso'
+import { pickPieces } from './tiles'
 
 it('projects grid axes to the 2:1 diamond', () => {
   expect(gridToScreen({ x: 0, y: 0 })).toEqual({ x: 0, y: 0 })
@@ -18,21 +20,27 @@ it('round-trips every cell of a full-size map, and fractional points', () => {
   }
 })
 
-describe('depthKey', () => {
-  // Wall cell (5,5), centre (5.5, 5.5). Creatures have radius 0.3, so they stand at least 0.3 from its sides.
-  const wall = depthKey({ x: 5.5, y: 5.5 }, RANK.wall)
+describe('depthKey with the depths pickPieces gives', () => {
+  // Floor cell (1,1) of a 1-tile room: walls on all four edges. A creature (radius 0.3) inside it
+  // stands anywhere from (1.3, 1.3) to (1.7, 1.7).
+  const pieces = pickPieces(parseRoom(['###', '#H#', '###']))
+  const key = (id: string, dir: string) => {
+    const p = pieces.find((q) => q.id === id && q.dir === dir)!
+    return depthKey(p.depth, RANK.wall)
+  }
+  const nearest = depthKey(1.3 + 1.3, RANK.creature)
+  const farthest = depthKey(1.7 + 1.7, RANK.creature)
 
-  it('draws a creature in front of a back wall (floor at +x or +y of the wall cell) after it', () => {
-    expect(depthKey({ x: 6.3, y: 5.0 }, RANK.creature)).toBeGreaterThan(wall)
-    expect(depthKey({ x: 5.0, y: 6.3 }, RANK.creature)).toBeGreaterThan(wall)
+  it('draws a creature in front of the walls behind it', () => {
+    expect(nearest).toBeGreaterThan(key('wallCorner', 'S'))
   })
 
-  it('draws a creature behind a camera-facing wall (floor at -x or -y) before it', () => {
-    expect(depthKey({ x: 4.7, y: 6.0 }, RANK.creature)).toBeLessThan(wall)
-    expect(depthKey({ x: 6.0, y: 4.7 }, RANK.creature)).toBeLessThan(wall)
+  it('draws the half walls in front of the creature', () => {
+    expect(farthest).toBeLessThan(key('wallHalf', 'W'))
+    expect(farthest).toBeLessThan(key('wallHalf', 'N'))
   })
 
   it('draws a creature standing on the exit stairs on top of them', () => {
-    expect(depthKey({ x: 3.5, y: 3.5 }, RANK.creature)).toBeGreaterThan(depthKey({ x: 3.5, y: 3.5 }, RANK.exit))
+    expect(depthKey(7, RANK.creature)).toBeGreaterThan(depthKey(7, RANK.exit))
   })
 })

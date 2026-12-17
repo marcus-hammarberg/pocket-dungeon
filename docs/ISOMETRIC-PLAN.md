@@ -68,11 +68,11 @@ Tests (`src/render/iso.test.ts`): round trip `screenToGrid(gridToScreen(p)) ≈ 
 - Floors go in their own container at the bottom. They never overlap anything, so they are never sorted.
 - Everything that stands up goes in one sorted container (`sortableChildren`), with `zIndex = depth`:
   - creature or key: `pos.x + pos.y` (the feet);
-  - wall pieces: the centre of their **wall cell**, `x + y + 1`;
+  - wall pieces: they stand on edges of a floor cell, so a back edge sorts at `x + y + 0.5` (behind anything in the cell) and a front edge at `x + y + 1.5` (in front of it); columns sort at their vertex;
   - the exit stairs: the centre of the exit cell.
 - Tie-break: a stable order by kind (wall, item, creature) and then by unit id, folded into the `zIndex` so equal depths never flicker between frames.
 
-Why walls belong to the wall cell: units never stand inside a wall cell, so a unit on the floor beside a wall is always at least its radius away from the wall cell's centre line. That makes `x + y` exact for floor neighbours. Known approximation: a unit diagonal to a wall corner. It gets a sorting test with fixed positions.
+A creature (radius 0.3) inside floor cell (x, y) has depth between `x + y + 0.6` and `x + y + 1.4`, so those wall depths are exact for creatures in the same cell; a test pins that. Known approximation: a creature diagonal to an outward wall corner.
 
 ### 3. Tile selection
 
@@ -87,12 +87,13 @@ function pickPieces(room: Room): Piece[]
 Rules, per cell:
 
 - Floor cell: one `floor` piece.
-- Wall cell: one wall piece for each of its 4 sides that faces a floor cell, with the rotation from the table above. A wall cell whose only floor neighbours are diagonal gets nothing.
-- A wall cell facing floor on +x and +y: one `wallCorner` instead of two walls.
-- Walls that face the camera (on the wall cell's −x or −y side, so they stand in front of the floor) use `wallHalf`, so they don't hide the hero. The pack has `stoneWallHalf` for this.
+- Walls stand on the edges of **floor** cells that face a wall cell (changed Dec 17: they first stood in the wall cells, which left a step and a gap wherever two wall runs met). Pieces that meet at a room corner now share a cell and overlap cleanly, which is how the pack is built.
+- Edges with the wall behind (−x, −y): full `wall`; both at once: `wallCorner` (the room's back corner).
+- Edges with the wall in front (+x, +y): `wallHalf`, so they don't hide the hero; both at once: two half walls in the same cell.
+- An outward wall corner (a wall block poking into the floor, e.g. at a corridor mouth) leaves a small square gap between its two slabs: a `column` on that vertex fills it. Where it joins two half walls, `columnHalf` is the same column squashed to half-wall height (`scaleY` in the manifest).
 - Exit cell: floor plus `exit`, the spiral stairs (`stairsSpiral`), a whole-cell piece: the way up and out. The pack has no locked version, so the renderer draws the stairs dimmed while keys are missing and at full colour once all are held. `pickPieces` takes no exit state.
 
-First minimal piece set, all from the pack: `floor` (stone), `wall` (stoneWall), `wallCorner` (stoneWallCorner), `wallHalf` (stoneWallHalf, measured: same edge-to-rotation map as the full walls), `exit` (stairsSpiral). Doors, columns, props and floor variety come later.
+First minimal piece set, all from the pack: `floor` (stone), `wall` (stoneWall), `wallCorner` (stoneWallCorner), `wallHalf` (stoneWallHalf, measured: same edge-to-rotation map as the full walls), `exit` (stairsSpiral), plus `column` and `columnHalf` (stoneWallColumn) for outward corners. Doors, props and floor variety come later.
 
 Tests: a straight wall facing the room, a room corner, a convex corner, a 1-tile wall with floor on both sides, a dead-end corridor, and the exit stairs. Each one checks the exact `id` and `dir`.
 

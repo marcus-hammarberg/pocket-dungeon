@@ -45,9 +45,10 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
   for (const piece of pickPieces(room)) {
     const tile = art.tiles[piece.id]
     const sprite = place(new Sprite(tile.textures[piece.dir]), tile.anchor, { x: piece.x + 0.5, y: piece.y + 0.5 })
+    sprite.scale.y = tile.scaleY
     if (piece.id === 'floor') floors.addChild(sprite)
     else {
-      sprite.zIndex = depthKey({ x: piece.x + 0.5, y: piece.y + 0.5 }, piece.id === 'exit' ? RANK.exit : RANK.wall)
+      sprite.zIndex = depthKey(piece.depth, piece.id === 'exit' ? RANK.exit : RANK.wall)
       standing.addChild(sprite)
     }
     if (piece.id === 'exit') exitSprite = sprite
@@ -128,7 +129,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
       const v = creatureView(u, u === w.hero)
       const p = gridToScreen(u.pos)
       v.root.position.set(p.x, p.y)
-      v.root.zIndex = depthKey(u.pos, RANK.creature)
+      v.root.zIndex = depthKey(u.pos.x + u.pos.y, RANK.creature)
       v.root.visible = true
       // Flip toward the walking direction; standing still keeps the last facing.
       if (Math.abs(p.x - v.lastX) > 0.5) {

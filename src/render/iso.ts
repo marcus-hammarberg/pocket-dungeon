@@ -18,11 +18,10 @@ export function screenToGrid(s: Vec): Vec {
 export const RANK = { wall: 0, exit: 1, creature: 2 } as const
 
 /**
- * Draw order (Pixi zIndex) for something standing at ground point `p`: back to front by `x + y`
+ * Draw order (Pixi zIndex) for something standing at ground depth `x + y`: back to front
  * (painter's algorithm), then by rank. Equal keys keep insertion order (Pixi's sort is stable).
- * Wall pieces use their wall cell's centre; creatures never enter a wall cell, so a creature
- * beside a wall is always at least its radius away from that depth.
+ * Wall pieces get their depth from pickPieces; creatures use their feet.
  */
-export function depthKey(p: Vec, rank: number): number {
-  return Math.round((p.x + p.y) * 1000) * 4 + rank
+export function depthKey(depth: number, rank: number): number {
+  return Math.round(depth * 1000) * 4 + rank
 }

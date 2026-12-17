@@ -4,6 +4,8 @@
     "wall": { "file": "kenney_isometric-miniature-dungeon/stoneWall_{dir}.png", "anchor": [0.5, 0.836] },
     "wallCorner": { "file": "kenney_isometric-miniature-dungeon/stoneWallCorner_{dir}.png", "anchor": [0.5, 0.836] },
     "wallHalf": { "file": "kenney_isometric-miniature-dungeon/stoneWallHalf_{dir}.png", "anchor": [0.5, 0.836] },
+    "column": { "file": "kenney_isometric-miniature-dungeon/stoneWallColumn_{dir}.png", "anchor": [0.5, 0.836] },
+    "columnHalf": { "file": "kenney_isometric-miniature-dungeon/stoneWallColumn_{dir}.png", "anchor": [0.5, 0.836], "scaleY": 0.58 },
     "exit": { "file": "kenney_isometric-miniature-dungeon/stairsSpiral_{dir}.png", "anchor": [0.5, 0.836] }
   },
   "sprites": {

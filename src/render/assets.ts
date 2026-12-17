@@ -21,6 +21,8 @@ export function filesOf(file: string): string[] {
 export interface TileArt {
   textures: Record<Dir, Texture>
   anchor: [number, number]
+  /** Vertical squash, for a piece the pack only has in a taller version. The image bottom stays put. */
+  scaleY: number
 }
 export interface SpriteArt {
   texture: Texture
@@ -44,9 +46,12 @@ export async function loadArt(): Promise<Art> {
   const tiles = {} as Record<TileId, TileArt>
   for (const [id, t] of Object.entries(manifest.tiles)) {
     const textures = await Promise.all(filesOf(t.file).map(load))
+    const scaleY = 'scaleY' in t ? t.scaleY : 1
     tiles[id as TileId] = {
       textures: Object.fromEntries(DIRS.map((d, i) => [d, textures[i]])) as Record<Dir, Texture>,
-      anchor: t.anchor as [number, number],
+      // Move the anchor so that, once squashed, the image bottom (the floor line) lands where it did unscaled.
+      anchor: [t.anchor[0], 1 - (1 - t.anchor[1]) / scaleY],
+      scaleY,
     }
   }
   const sprites = {} as Record<SpriteId, SpriteArt>

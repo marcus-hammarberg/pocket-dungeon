@@ -10,46 +10,50 @@ function at(lines: string[], x: number, y: number): string[] {
     .sort()
 }
 
-// Grid +x is down-right on screen, +y is down-left. A wall cell gets a piece on each side that faces floor.
+// Grid +x is down-right on screen, +y is down-left. Walls stand on the edges of floor cells,
+// so pieces that meet at a corner share a cell and overlap cleanly.
 describe('pickPieces', () => {
-  const ROOM = ['#####', '#H..#', '#...#', '#####']
+  const ROOM = ['#####', '#H..#', '#...#', '#...#', '#####']
 
-  it('puts a floor piece on every floor cell and nothing on walls with no floor beside them', () => {
-    expect(at(ROOM, 1, 1)).toEqual(['floor N'])
-    expect(at(ROOM, 0, 0)).toEqual([])
+  it('puts only a floor piece in the middle of a room, and nothing on wall cells', () => {
+    expect(at(ROOM, 2, 2)).toEqual(['floor N'])
+    expect(at(ROOM, 0, 2)).toEqual([])
   })
 
-  it('gives back walls (floor at +x or +y) a full wall facing the floor', () => {
-    expect(at(ROOM, 0, 2)).toEqual(['wall W']) // floor at +x
-    expect(at(ROOM, 2, 0)).toEqual(['wall N']) // floor at +y
+  it('stands a full wall on edges with a wall behind (-x or -y)', () => {
+    expect(at(ROOM, 1, 2)).toEqual(['floor N', 'wall E'])
+    expect(at(ROOM, 2, 1)).toEqual(['floor N', 'wall S'])
   })
 
-  it('gives camera-facing walls (floor at -x or -y) a half wall, so they do not hide the hero', () => {
-    expect(at(ROOM, 4, 2)).toEqual(['wallHalf E']) // floor at -x
-    expect(at(ROOM, 2, 3)).toEqual(['wallHalf S']) // floor at -y
+  it('stands a half wall on edges with a wall in front (+x or +y), so it does not hide the hero', () => {
+    expect(at(ROOM, 3, 2)).toEqual(['floor N', 'wallHalf W'])
+    expect(at(ROOM, 2, 3)).toEqual(['floor N', 'wallHalf N'])
   })
 
-  it('uses one corner piece for a wall block with floor at +x and +y', () => {
-    // The wall at (1,1) pokes into the room from the top corner.
-    const room = ['#####', '##..#', '#H..#', '#...#', '#####']
-    expect(at(room, 1, 1)).toEqual(['wallCorner N'])
+  it('uses the corner piece for the back corner and two half walls for the front corner', () => {
+    expect(at(ROOM, 1, 1)).toEqual(['floor N', 'wallCorner S'])
+    expect(at(ROOM, 3, 3)).toEqual(['floor N', 'wallHalf N', 'wallHalf W'])
+    expect(at(ROOM, 3, 1)).toEqual(['floor N', 'wall S', 'wallHalf W'])
+    expect(at(ROOM, 1, 3)).toEqual(['floor N', 'wall E', 'wallHalf N'])
   })
 
-  it('gives a one-tile wall with floor on both sides a piece on each side', () => {
-    const room = ['#####', '#H#.#', '#####']
-    expect(at(room, 2, 1)).toEqual(['wall W', 'wallHalf E'])
+  it('fills the gap at an outward corner with a column on the floor cell diagonal to it', () => {
+    // The wall at (2,2) pokes into the room; its four corners face floor cells (1,1), (3,1), (1,3), (3,3).
+    const room = ['#####', '#H..#', '#.#.#', '#...#', '#####']
+    expect(at(room, 3, 3)).toContain('column S') // the wall's bottom corner is this cell's top vertex
+    expect(at(room, 1, 1)).toContain('columnHalf N')
+    expect(at(room, 3, 1)).toContain('column E')
+    expect(at(room, 1, 3)).toContain('column W')
+    expect(at(ROOM, 2, 2)).not.toContainEqual(expect.stringMatching(/column/))
   })
 
-  it('closes a dead-end corridor on all its sides', () => {
-    const room = ['###', '#H#', '###']
-    expect(at(room, 0, 1)).toEqual(['wall W'])
-    expect(at(room, 1, 0)).toEqual(['wall N'])
-    expect(at(room, 2, 1)).toEqual(['wallHalf E'])
-    expect(at(room, 1, 2)).toEqual(['wallHalf S'])
+  it('walls a one-tile corridor on both sides', () => {
+    const room = ['#####', '#H..#', '#####']
+    expect(at(room, 2, 1)).toEqual(['floor N', 'wall S', 'wallHalf N'])
   })
 
   it('puts the spiral stairs on the exit, on top of its floor', () => {
-    const room = ['#####', '#H.E#', '#####']
-    expect(at(room, 3, 1)).toEqual(['exit S', 'floor N'])
+    const room = ['#####', '#...#', '#H.E#', '#...#', '#####']
+    expect(at(room, 3, 2)).toEqual(['exit S', 'floor N', 'wallHalf W'])
   })
 })
