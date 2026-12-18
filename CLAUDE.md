@@ -21,7 +21,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - The `Room` type is the whole tile map; the generator's rectangles are `Rect`.
 - A run's seed is `?seed=` in the URL (`main.ts`); everything random in the sim goes through `createRng(seed)`.
 
-Milestones 1–3b are done: generated dungeon, A* pathing, torch and fog, 3 keys and a locked exit, win and lose screens, isometric view. Also done: furnished rooms, and five monster types pulled forward from milestone 5. Milestones 4a (weapon drops), 4b (rarity and modifiers) and 4c (armour, bag, smart pickup) are done. Next: 4d (chests, in the parking lot) or milestone 5. Parked ideas live in the parking lot in `docs/decisions.md`. Before starting 4d, grill its open questions (in the parking lot in `docs/decisions.md`) with the author.
+Milestones 1–3b are done: generated dungeon, A* pathing, torch and fog, 3 keys and a locked exit, win and lose screens, isometric view. Also done: furnished rooms, and five monster types pulled forward from milestone 5. Milestones 4a (weapon drops), 4b (rarity and modifiers) and 4c (armour, bag, smart pickup) are done. Next: 4d (chests, every key in one), grilled and settled Dec 18 in `docs/decisions.md`; then milestone 5. Parked ideas live in the parking lot in `docs/decisions.md`.
 
 **Keep the Missing assets table in `docs/decisions.md` up to date.** Whenever a change adds something drawn or heard with a placeholder (a shape drawn in code, text standing in for an icon, a silent event), add a row: the asset, its placeholder now and where it lives, and the milestone that needs it. When real art or sound lands under an id in `assets.json`, remove the row.
 
