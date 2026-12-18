@@ -212,5 +212,5 @@ Things in the game that still draw as placeholders. Each gets a manifest id in `
 - [ ] Final name for the game
 - [x] Which art pack to start from: Kenney "Isometric Miniature Dungeon" (CC0), see the Art row above
 - [ ] Dark gothic tone, or a lighter and funnier look
-- [ ] Where to host: GitHub Pages, Netlify or similar
+- [x] Where to host: GitHub Pages, deployed by `.github/workflows/deploy.yml` (tests gate every deploy). Move to Netlify or Cloudflare Pages if per-branch preview URLs are needed; `dist/` is host-agnostic
 - [ ] Props sometimes seem to block the way into a room in play (seen by the author, Dec 18), even though the generator keeps a prop only if all floor stays reachable. Look into it before chests add more blocking tiles: a doorway squeezed to one tile, a long detour, or an actual bug in the check?
