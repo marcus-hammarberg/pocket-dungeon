@@ -10,7 +10,7 @@ import { generateDungeon } from './sim/generate'
 import { rollDrops } from './sim/loot'
 import { parseRoom } from './sim/room'
 import type { Command, World } from './sim/types'
-import { TICKS_PER_SECOND, command, createWorld, keysHeld, step, unitAt } from './sim/world'
+import { TICKS_PER_SECOND, command, createWorld, keysHeld, keysTotal, step, unitAt } from './sim/world'
 
 const TICK_MS = 1000 / TICKS_PER_SECOND
 /** After a stalled or hidden tab, don't fast-forward minutes of game in one frame. */
@@ -80,7 +80,7 @@ function showEnd(w: World): void {
   end.querySelector('h1')!.textContent = won ? 'You escaped!' : 'You died'
   end.querySelector('p')!.textContent = won
     ? `Time ${time} · Seed ${seed}`
-    : `Keys found ${keysHeld(w)}/${w.room.keys.length} · Seed ${seed}`
+    : `Keys found ${keysHeld(w)}/${keysTotal(w)} · Seed ${seed}`
   end.showModal()
 }
 
@@ -89,10 +89,13 @@ app.stage.eventMode = 'static'
 app.stage.hitArea = app.screen
 app.stage.on('pointerdown', (e) => {
   const p = renderer.toWorld(e.global)
-  // A click on a monster's body counts; otherwise the ground point decides.
+  // A click on a monster's body counts; otherwise the ground point decides. Then a closed chest, then a move.
   const spriteHit = renderer.monsterAt(e.global, world)
   const target = world.monsters.find((m) => m.id === spriteHit) ?? unitAt(world, p)
-  pending.push(target ? { type: 'attack', targetId: target.id } : { type: 'move', to: p })
+  const chestId = target ? undefined : renderer.chestAt(e.global, world)
+  if (target) pending.push({ type: 'attack', targetId: target.id })
+  else if (chestId !== undefined) pending.push({ type: 'open', chestId })
+  else pending.push({ type: 'move', to: p })
 })
 
 // Fixed timestep: the sim always advances in whole ticks, however fast the screen refreshes.

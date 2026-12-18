@@ -346,3 +346,81 @@ describe('gear and the bag', () => {
     })
   })
 })
+
+describe('chests', () => {
+  const GEAR = { weapons: { sword: SWORD }, armours: { vest: { name: 'Vest', armour: 30 } } }
+  // A chest against the top wall, facing down; the hero starts two tiles from its front tile.
+  const tiles = ['#######', '#..c..#', '#H....#', '#....E#', '#######']
+  function chestWorld(contents: string, more: Partial<World> = {}): World {
+    const room = parseRoom(tiles, { chests: { c: contents } })
+    return Object.assign(createWorld(room, HERO, {}, GEAR), more)
+  }
+  const open = { type: 'open', chestId: 0 } as const
+
+  it('walks up to a chest, opens it with one swing and takes what was in it', () => {
+    const w = chestWorld('sword')
+    run(w, 120, [open])
+    expect(w.chests[0].open).toBe(true)
+    expect([Math.floor(w.hero.pos.x), Math.floor(w.hero.pos.y)]).toEqual([3, 2]) // on the chest's front tile
+    expect(w.hero.weapon?.name).toBe('Sword')
+    expect(w.items).toEqual([])
+    expect(w.hero.order.type).toBe('idle')
+  })
+
+  it('opens from the front tile even when the hero reaches less than a tile', () => {
+    const room = parseRoom(tiles, { chests: { c: 'sword' } })
+    const w = createWorld(room, { ...HERO, attackRange: 0.5 }, {}, GEAR)
+    run(w, 120, [open])
+    expect(w.chests[0].open).toBe(true)
+  })
+
+  it('cannot be opened twice', () => {
+    const w = chestWorld('sword')
+    run(w, 120, [open])
+    w.hero.weapon = null
+    run(w, 120, [open])
+    expect(w.hero.weapon).toBeNull()
+    expect(w.items).toEqual([])
+    expect(w.hero.order.type).toBe('idle')
+  })
+
+  it('a move order cancels an open', () => {
+    const w = chestWorld('sword')
+    run(w, 5, [open])
+    run(w, 120, [{ type: 'move', to: { x: 1.5, y: 3.5 } }])
+    expect(w.chests[0].open).toBe(false)
+    expect(w.hero.weapon).toBeNull()
+  })
+
+  it('an open chest still blocks its tile', () => {
+    const w = chestWorld('sword')
+    run(w, 120, [open])
+    const at = { ...w.hero.pos }
+    run(w, 60, [{ type: 'move', to: { x: 3.5, y: 1.5 } }])
+    expect(w.hero.pos).toEqual(at)
+    expect(w.room.walls[1 * w.room.width + 3]).toBe(true)
+  })
+
+  it('keysHeld counts a key taken from a chest, and the exit opens with it', () => {
+    const w = chestWorld('key')
+    run(w, 120, [{ type: 'move', to: { x: 5.5, y: 3.5 } }])
+    expect(atExit(w)).toBe(true)
+    expect(w.status).toBe('playing')
+    expect(keysHeld(w)).toBe(0)
+    run(w, 120, [open])
+    expect(keysHeld(w)).toBe(1)
+    expect(w.keys).toEqual([])
+    run(w, 120, [{ type: 'move', to: { x: 5.5, y: 3.5 } }])
+    expect(w.status).toBe('won')
+  })
+
+  it('with a full bag, what was in it stays on the floor under the hero', () => {
+    const vest = makeItem({ base: 'vest' }, GEAR) as ArmourItem
+    const w = chestWorld('vest', {})
+    w.hero.armour = vest
+    w.hero.bag.fill(vest)
+    run(w, 120, [open])
+    expect(w.chests[0].open).toBe(true)
+    expect(w.items.map((i) => [i.x, i.y, i.item.name])).toEqual([[3.5, 2.5, 'Vest']])
+  })
+})

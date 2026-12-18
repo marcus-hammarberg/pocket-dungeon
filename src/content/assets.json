@@ -23,6 +23,8 @@
     "barrel": { "file": "kenney_isometric-miniature-dungeon/barrel_{dir}.png", "anchor": [0.5, 0.836] },
     "barrels": { "file": "kenney_isometric-miniature-dungeon/barrels_{dir}.png", "anchor": [0.5, 0.836] },
     "barrelsStacked": { "file": "kenney_isometric-miniature-dungeon/barrelsStacked_{dir}.png", "anchor": [0.5, 0.836] },
+    "chestClosed": { "file": "kenney_isometric-miniature-dungeon/chestClosed_{dir}.png", "anchor": [0.5, 0.836] },
+    "chestOpen": { "file": "kenney_isometric-miniature-dungeon/chestOpen_{dir}.png", "anchor": [0.5, 0.836] },
     "exit": { "file": "kenney_isometric-miniature-dungeon/stairsSpiral_{dir}.png", "anchor": [0.5, 0.836] }
   },
   "sprites": {

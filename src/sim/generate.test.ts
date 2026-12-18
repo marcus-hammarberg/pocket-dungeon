@@ -63,32 +63,52 @@ describe('generateDungeon', () => {
       expect(room.exit, at).not.toBeNull()
       const exit = room.exit!
       const exitRoom = roomOf(exit)
-      // The exit is chosen before props go in, so measure the walk on the map without them.
-      const bare = { ...room, walls: room.walls.map((w, i) => w && !room.props.some((p) => p.y * room.width + p.x === i)) }
+      // The exit is chosen before chests and props go in, so measure the walk on the map without them.
+      const placed = [...room.props, ...room.chests]
+      const bare = { ...room, walls: room.walls.map((w, i) => w && !placed.some((p) => p.y * room.width + p.x === i)) }
       expect(exitRoom, at).toBe(farthestRoom(bare, rooms, room.heroSpawn))
       expect(exitRoom, at).not.toBe(0)
       expect(reach.has(tile(exit)), at).toBe(true)
 
-      expect(room.keys.length, at).toBe(3)
-      const keyRooms = room.keys.map(roomOf)
+      // Every key is in a chest: 3 key chests in 3 rooms, never the start or exit room.
+      expect(room.keys, at).toEqual([])
+      const keyChests = room.chests.filter((c) => c.contents === 'key')
+      expect(keyChests.length, at).toBe(3)
+      const keyRooms = keyChests.map(roomOf)
       expect(new Set(keyRooms).size, at).toBe(3)
-      for (const [i, k] of room.keys.entries()) {
-        expect(keyRooms[i], at).not.toBe(-1)
-        expect(keyRooms[i], at).not.toBe(0)
-        expect(keyRooms[i], at).not.toBe(exitRoom)
-        expect(reach.has(tile(k)), at).toBe(true)
+      for (const r of keyRooms) expect([-1, 0, exitRoom], at).not.toContain(r)
+
+      // 2–3 loot chests, contents rolled later (rollDrops), never in the start room.
+      const loot = room.chests.filter((c) => c.contents !== 'key')
+      expect(loot.length, at).toBeGreaterThanOrEqual(dungeon.chests.loot.min)
+      expect(loot.length, at).toBeLessThanOrEqual(dungeon.chests.loot.max)
+      for (const c of loot) {
+        expect(c.contents, at).toBeUndefined()
+        expect([-1, 0], at).not.toContain(roomOf(c))
+      }
+
+      // Every chest: blocks its tile, a wall behind it, and a reachable floor tile in front.
+      for (const c of room.chests) {
+        const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][c.facing]
+        expect(room.walls[c.y * room.width + c.x], at).toBe(true)
+        expect(isWall(room, c.x - dx + 0.5, c.y - dy + 0.5), at).toBe(true)
+        expect(reach.has((c.y + dy) * room.width + c.x + dx), at).toBe(true)
       }
     }
     expect([...kinds].sort()).toEqual(Object.keys(dungeon.monsters).sort())
   })
 
-  it('furnishes rooms with props that block their tile but never a spawn, key, exit or the way through', () => {
+  it('furnishes rooms with props that block their tile but never a spawn, chest, chest front, exit or the way through', () => {
     const tile = (p: Vec) => Math.floor(p.y) * 80 + Math.floor(p.x)
     let tables = 0
     for (let seed = 1; seed <= 300; seed++) {
       const { room, rooms } = generateDungeon(seed, dungeon)
       const at = `seed ${seed}`
-      const reserved = new Set([room.heroSpawn, ...room.monsterSpawns, ...room.keys, room.exit!].map(tile))
+      const fronts = room.chests.map((c) => {
+        const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][c.facing]
+        return { x: c.x + dx, y: c.y + dy }
+      })
+      const reserved = new Set([room.heroSpawn, ...room.monsterSpawns, ...room.chests, ...fronts, room.exit!].map(tile))
       for (const p of room.props) {
         const i = p.y * room.width + p.x
         expect(room.walls[i], at).toBe(true)

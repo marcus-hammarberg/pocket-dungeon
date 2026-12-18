@@ -1,9 +1,11 @@
 import { createRng, type Rng } from './rng'
-import { isWall } from './room'
-import type { Prop, Room, Vec } from './types'
+import { chestFacing, isWall, STEPS } from './room'
+import type { Prop, Room, RoomChest, Vec } from './types'
 
-/** Keys per dungeon. Winning means holding all of them. */
+/** Keys per dungeon, each in a chest. Winning means holding all of them. */
 const KEY_COUNT = 3
+/** Loot chests get their own random stream, so adding them changed no existing seed's map, monsters or drops. */
+const CHEST_SALT = 0xc4e57
 
 export interface Range {
   min: number
@@ -19,6 +21,8 @@ export interface DungeonOptions {
   /** Monster kind → how often it spawns, relative to the others. */
   monsters: Record<string, number>
   props: PropOptions
+  /** Loot chests per dungeon, besides the key chests. */
+  chests: { loot: Range }
 }
 
 export interface PropOptions {
@@ -81,7 +85,7 @@ export function farthestRoom(room: Room, rooms: Rect[], from: Vec): number {
  * Rooms and corridors: place random non-overlapping rooms, then join each room to the
  * previous one with an L-shaped corridor, so every room is reachable by construction.
  * The hero starts in the first room; monsters spawn in the others.
- * The exit is in the room farthest to walk; keys are in three other rooms.
+ * The exit is in the room farthest to walk; the keys are in chests in three other rooms, plus a few loot chests.
  */
 export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; rooms: Rect[] } {
   if (o.roomSize.min < 1 || o.roomSize.max > Math.min(o.width, o.height) - 2) {
@@ -144,6 +148,7 @@ export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; 
     heroSpawn: { x: start.x + 0.5, y: start.y + 0.5 },
     monsterSpawns: [],
     keys: [],
+    chests: [],
     exit: null,
     props: [],
     items: [],
@@ -153,14 +158,27 @@ export function generateDungeon(seed: number, o: DungeonOptions): { room: Room; 
   const exitIndex = farthestRoom(room, rooms, room.heroSpawn)
   const exit = centre(rooms[exitIndex])
   room.exit = { x: exit.x + 0.5, y: exit.y + 0.5 }
+  // Chests stand against a wall, never on a spawn or the exit, and keep their front tile clear.
+  const tile = (p: Vec) => Math.floor(p.y) * o.width + Math.floor(p.x)
+  const reserved = new Set([room.heroSpawn, ...spawnPoints, room.exit].map(tile))
   const keyRooms = rooms.map((_, i) => i).filter((i) => i !== 0 && i !== exitIndex)
   for (let k = 0; k < KEY_COUNT; k++) {
     const r = rooms[keyRooms.splice(rng.int(0, keyRooms.length - 1), 1)[0]]
-    room.keys.push({ x: rng.int(r.x, r.x + r.w - 1) + 0.5, y: rng.int(r.y, r.y + r.h - 1) + 0.5 })
+    // The spot where the floor key used to lie (same draws, so every seed kept its map): the chest goes to the wall spot nearest it.
+    const was = { x: rng.int(r.x, r.x + r.w - 1), y: rng.int(r.y, r.y + r.h - 1) }
+    const spots = wallSpots(room, r, reserved).sort((a, b) => Math.hypot(a.x - was.x, a.y - was.y) - Math.hypot(b.x - was.x, b.y - was.y))
+    if (!placeChest(room, spots, 'key', reserved)) throw new Error(`No wall spot for a key chest in the room at ${r.x},${r.y}`)
+  }
+  const chestRng = createRng(seed ^ CHEST_SALT)
+  for (let n = chestRng.int(o.chests.loot.min, o.chests.loot.max); n > 0; n--) {
+    const spots = wallSpots(room, rooms[chestRng.int(1, rooms.length - 1)], reserved)
+    if (spots.length === 0) continue // no free wall spot: skip this chest
+    const from = chestRng.int(0, spots.length - 1)
+    placeChest(room, [...spots.slice(from), ...spots.slice(0, from)], undefined, reserved)
   }
 
   // Last, so adding props didn't change any existing seed's map, spawns or goal.
-  furnish(room, rooms, rng, o.props, spawnPoints)
+  furnish(room, rooms, rng, o.props, reserved)
   // Kinds last too: monster types came after props.
   room.monsterSpawns = spawnPoints.map((p) => ({ ...p, kind: weighted(rng, o.monsters) }))
   return { room, rooms }
@@ -177,22 +195,45 @@ export function weighted(rng: Rng, weights: Record<string, number>): string {
   return entries[entries.length - 1][0]
 }
 
-/** Grid steps for Prop.turn: 0 +x, 1 +y, 2 -x, 3 -y. */
-const STEPS = [
-  [1, 0],
-  [0, 1],
-  [-1, 0],
-  [0, -1],
-] as const
+/** Tiles of `r` where a chest could stand: against a wall with one way to face, off reserved tiles, front not reserved for another chest. */
+function wallSpots(room: Room, r: Rect, reserved: Set<number>): RoomChest[] {
+  const spots: RoomChest[] = []
+  for (let y = r.y; y < r.y + r.h; y++) {
+    for (let x = r.x; x < r.x + r.w; x++) {
+      if (room.walls[y * room.width + x] || reserved.has(y * room.width + x)) continue
+      const facing = chestFacing(room, x, y)
+      if (facing !== null) spots.push({ x, y, facing })
+    }
+  }
+  return spots
+}
+
+/**
+ * Puts a chest on the first spot where it walls nothing off; reserves its front tile.
+ * ponytail: a flood fill per spot tried; fine on 80x60, most first spots pass.
+ */
+function placeChest(room: Room, spots: RoomChest[], contents: RoomChest['contents'], reserved: Set<number>): boolean {
+  for (const s of spots) {
+    const i = s.y * room.width + s.x
+    room.walls[i] = true
+    if (allFloorReachable(room)) {
+      const [dx, dy] = STEPS[s.facing]
+      reserved.add(i)
+      reserved.add(i + dy * room.width + dx)
+      room.chests.push(contents ? { ...s, contents } : s)
+      return true
+    }
+    room.walls[i] = false
+  }
+  return false
+}
 
 /**
  * Puts tables with chairs and runs of barrels in the rooms. A prop blocks its tile, so every
  * group is tried as a whole and kept only if all floor is still reachable from the hero:
- * props can never wall off a room, a corridor, a key or the exit.
+ * props can never wall off a room, a corridor, a chest or the exit. `reserved` tiles (spawns, exit, chest fronts) stay clear.
  */
-function furnish(room: Room, rooms: Rect[], rng: Rng, o: PropOptions, monsterSpawns: Vec[]): void {
-  const tile = (p: Vec) => Math.floor(p.y) * room.width + Math.floor(p.x)
-  const reserved = new Set([room.heroSpawn, ...monsterSpawns, ...room.keys, ...(room.exit ? [room.exit] : [])].map(tile))
+function furnish(room: Room, rooms: Rect[], rng: Rng, o: PropOptions, reserved: Set<number>): void {
   const pick = <T,>(xs: T[]): T => xs[rng.int(0, xs.length - 1)]
   const turn = () => rng.int(0, 3) as Prop['turn']
 

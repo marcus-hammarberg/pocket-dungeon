@@ -63,6 +63,13 @@ describe('pickPieces', () => {
     expect(at2(room, 2, 2)).toEqual(['floor N'])
   })
 
+  it('draws a chest like a prop, closed, turned by the way it faces', () => {
+    const room = parseRoom(['#####', '#...#', '#H.C#', '#...#', '#####'], { chests: { C: 'key' } })
+    expect(room.chests[0].facing).toBe(2) // against the +x wall, facing -x
+    expect(at2(room, 3, 2)).toEqual(['chestClosed S', 'floor N', 'wallHalf W'])
+    expect(at2(room, 2, 2)).toEqual(['floor N'])
+  })
+
   it('varies floors and walls by seed, the same way every time, using only the listed tiles', () => {
     const decor: Decor = {
       floor: { worn: { chance: 0.3, tiles: ['stoneUneven'] }, patches: { chance: 0.3, size: 2, fill: 1, materials: [['dirt']] } },

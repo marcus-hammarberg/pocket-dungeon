@@ -11,8 +11,10 @@ export type Command =
   | { type: 'equip'; slot: number }
   /** Put the item in that bag slot on the floor under the hero. */
   | { type: 'drop'; slot: number }
+  /** Walk up to that chest (an index into `world.chests`) and open it with one swing. */
+  | { type: 'open'; chestId: number }
 
-export type Order = Extract<Command, { type: 'move' | 'attack' }> | { type: 'idle' }
+export type Order = Extract<Command, { type: 'move' | 'attack' | 'open' }> | { type: 'idle' }
 
 /** Where a monster starts and what it is: a key of the monster stats passed to createWorld. */
 export interface MonsterSpawn extends Vec {
@@ -84,14 +86,37 @@ export interface FloorItem extends Vec {
   wait?: true
 }
 
+/** Quarter turns: 0 +x, 1 +y, 2 -x, 3 -y. */
+export type Turn = 0 | 1 | 2 | 3
+
 /** Furniture on one tile. It blocks the tile: `walls` is true there too. */
 export interface Prop {
   x: number
   y: number
   /** Content id, e.g. "barrel", "tableRound", "chair". */
   kind: string
-  /** Quarter turns: 0 +x, 1 +y, 2 -x, 3 -y. A chair is turned toward its table. */
-  turn: 0 | 1 | 2 | 3
+  /** A chair is turned toward its table. */
+  turn: Turn
+}
+
+/** A chest at the start: on a floor tile against a wall, blocking it (`walls` is true there). */
+export interface RoomChest {
+  x: number
+  y: number
+  /** The way it faces, into the room (chestFacing). The tile in front is floor, kept clear: the hero opens it from there. */
+  facing: Turn
+  /** A key, or an item. Generated loot chests get theirs from rollDrops. */
+  contents?: 'key' | ItemSpec
+}
+
+/** A chest during play. It blocks its tile, open or not; an open chest is empty and no target. */
+export interface Chest {
+  x: number
+  y: number
+  facing: Turn
+  /** What it held; given up when opened. */
+  contents: 'key' | Item
+  open: boolean
 }
 
 /** The whole tile map a run plays on: hand-made (parseRoom) or generated (generateDungeon). */
@@ -103,8 +128,9 @@ export interface Room {
   props: Prop[]
   heroSpawn: Vec
   monsterSpawns: MonsterSpawn[]
-  /** Tile centres of the keys. Holding all of them opens the exit. */
+  /** Tile centres of keys lying on the floor (hand-made test rooms). Holding every key, these and those in chests, opens the exit. */
   keys: Vec[]
+  chests: RoomChest[]
   /** Tile centre of the exit; null in hand-made test rooms without one. */
   exit: Vec | null
   /** Items lying on the floor at the start. */
@@ -163,8 +189,10 @@ export interface World {
   monsters: Unit[]
   /** Row-major like `room.walls`: true once the hero's torch has lit the tile. */
   explored: boolean[]
-  /** Keys still lying in the dungeon. The hero holds the rest of `room.keys`. */
+  /** Keys lying on the floor. Keys still in closed chests are not here (keysHeld). */
   keys: Vec[]
+  /** Same order as `room.chests`: a chest's id is its index. */
+  chests: Chest[]
   /** Weapons lying on the floor. */
   items: FloorItem[]
   status: 'playing' | 'dead' | 'won'

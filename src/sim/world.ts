@@ -1,7 +1,8 @@
 import { distance, followPath, nudge } from './movement'
 import { findPath } from './path'
 import { dps, makeItem, type ItemContent } from './item'
-import type { Command, FloorItem, Item, Room, Unit, UnitStats, Vec, WeaponItem, World } from './types'
+import { STEPS } from './room'
+import type { Chest, Command, FloorItem, Item, Room, Unit, UnitStats, Vec, WeaponItem, World } from './types'
 
 export const TICKS_PER_SECOND = 60
 const TICK_DT = 1 / TICKS_PER_SECOND
@@ -49,6 +50,10 @@ export function createWorld(
     monsters: room.monsterSpawns.map((p) => spawn(p, p.kind, monsterStats[p.kind], p.drop && makeItem(p.drop, items))),
     explored: room.walls.map(() => false),
     keys: room.keys.map((k) => ({ ...k })),
+    chests: room.chests.map((c) => {
+      if (!c.contents) throw new Error(`Chest at ${c.x},${c.y} is empty: roll its loot (rollDrops) first`)
+      return { x: c.x, y: c.y, facing: c.facing, contents: c.contents === 'key' ? 'key' : makeItem(c.contents, items), open: false }
+    }),
     items: room.items.map((i) => ({ x: i.x, y: i.y, item: makeItem(i.item, items) })),
     status: 'playing',
   }
@@ -71,8 +76,14 @@ function sameTile(a: Vec, b: Vec): boolean {
   return Math.floor(a.x) === Math.floor(b.x) && Math.floor(a.y) === Math.floor(b.y)
 }
 
+/** Keys in the run: on the floor at the start and in chests. */
+export function keysTotal(world: World): number {
+  return world.room.keys.length + world.chests.filter((c) => c.contents === 'key').length
+}
+
+/** Keys the hero has taken: all but those on the floor and in closed chests. */
 export function keysHeld(world: World): number {
-  return world.room.keys.length - world.keys.length
+  return keysTotal(world) - world.keys.length - world.chests.filter((c) => c.contents === 'key' && !c.open).length
 }
 
 /** The hero stands on the exit tile, whether or not it is open. */
@@ -109,7 +120,7 @@ export function step(world: World, commands: Command[]): void {
     world.hero.hp = Math.min(maxHp(world.hero), world.hero.hp + (world.hero.stats.regen ?? 0) * TICK_DT)
     world.keys = world.keys.filter((k) => !sameTile(k, world.hero.pos))
     pickUp(world)
-    if (world.keys.length === 0 && atExit(world)) world.status = 'won'
+    if (keysHeld(world) === keysTotal(world) && atExit(world)) world.status = 'won'
   }
   for (const u of [world.hero, ...world.monsters]) {
     u.cooldown = Math.max(0, u.cooldown - 1)
@@ -151,22 +162,48 @@ export function command(world: World, c: Command): void {
   }
 }
 
+/** Walks toward `goal` until `target` is within attack range; true once it is. */
+function approach(unit: Unit, target: Vec, goal: Vec, room: Room, maxPath: number): boolean {
+  if (distance(unit.pos, target) <= unit.stats.attackRange) {
+    unit.path = []
+    return true
+  }
+  if (unit.repathIn === 0 || unit.path.length === 0) {
+    unit.path = findPath(room, unit.pos, goal, maxPath) ?? []
+    unit.repathIn = REPATH_TICKS
+  }
+  followPath(unit, room, TICK_DT)
+  return false
+}
+
+/** Starts the attacker's cooldown: a swing at a unit or a chest. */
+function swing(attacker: Unit): void {
+  attacker.cooldown = Math.round((attacker.weapon ?? attacker.stats).attackCooldown * TICKS_PER_SECOND)
+}
+
 /** Close the distance along a path, then hit whenever the cooldown allows. */
 function engage(attacker: Unit, target: Unit, room: Room, maxPath: number): void {
-  if (distance(attacker.pos, target.pos) <= attacker.stats.attackRange) {
-    attacker.path = []
-    if (attacker.cooldown === 0) {
-      const { damage, attackCooldown } = attacker.weapon ?? attacker.stats
-      target.hp -= damage * (1 - Math.min(ARMOUR_CAP, target.armour?.armour ?? 0) / 100)
-      attacker.cooldown = Math.round(attackCooldown * TICKS_PER_SECOND)
-    }
-    return
-  }
-  if (attacker.repathIn === 0 || attacker.path.length === 0) {
-    attacker.path = findPath(room, attacker.pos, target.pos, maxPath) ?? []
-    attacker.repathIn = REPATH_TICKS
-  }
-  followPath(attacker, room, TICK_DT)
+  if (!approach(attacker, target.pos, target.pos, room, maxPath) || attacker.cooldown > 0) return
+  const { damage } = attacker.weapon ?? attacker.stats
+  target.hp -= damage * (1 - Math.min(ARMOUR_CAP, target.armour?.armour ?? 0) / 100)
+  swing(attacker)
+}
+
+/** Walk to the tile in front of the chest, then one swing opens it; what was inside lands under the hero. */
+function openChest(world: World, chest: Chest): void {
+  const hero = world.hero
+  const [dx, dy] = STEPS[chest.facing]
+  const centre = { x: chest.x + 0.5, y: chest.y + 0.5 }
+  const front = { x: centre.x + dx, y: centre.y + dy }
+  // On the front tile always counts, so a hero reach under one tile can never make a chest (and its key) unreachable.
+  const reached = sameTile(hero.pos, front) ? ((hero.path = []), true) : approach(hero, centre, front, world.room, Infinity)
+  if (!reached || hero.cooldown > 0) return
+  swing(hero)
+  chest.open = true
+  hero.order = { type: 'idle' }
+  const here = tileCentre(hero.pos)
+  if (chest.contents === 'key') world.keys.push(here)
+  else world.items.push({ ...here, item: chest.contents })
 }
 
 function tileCentre(p: Vec): Vec {
@@ -208,6 +245,10 @@ function actHero(world: World): void {
   } else if (order.type === 'attack') {
     const target = world.monsters.find((m) => m.id === order.targetId && m.hp > 0)
     if (target) engage(hero, target, world.room, Infinity)
+    else hero.order = { type: 'idle' }
+  } else if (order.type === 'open') {
+    const chest = world.chests[order.chestId]
+    if (chest && !chest.open) openChest(world, chest)
     else hero.order = { type: 'idle' }
   }
 }

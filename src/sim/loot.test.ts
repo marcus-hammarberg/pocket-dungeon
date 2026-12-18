@@ -44,6 +44,24 @@ it('rolls every modifier value within its range, and every rarity and kind appea
   expect([...kinds].sort()).toEqual(['armour', 'weapon'])
 })
 
+it('every loot chest holds an item, from its own stream: monster drops are the same with or without loot chests', () => {
+  let chestItems = 0
+  for (const seed of SEEDS) {
+    const room = droppedRoom(seed)
+    for (const c of room.chests) {
+      expect(c.contents, `seed ${seed}`).toBeDefined()
+      if (c.contents !== 'key') makeItem(c.contents!, items) // throws on a broken roll
+      else chestItems--
+    }
+    chestItems += room.chests.length
+    const without = generateDungeon(seed, { ...dungeon, chests: { loot: { min: 0, max: 0 } } }).room
+    rollDrops(without, seed, units.hero, units.monsters, items)
+    expect(without.chests.filter((c) => c.contents !== 'key'), `seed ${seed}`).toEqual([])
+    expect(room.monsterSpawns, `seed ${seed}`).toEqual(without.monsterSpawns)
+  }
+  expect(chestItems).toBeGreaterThanOrEqual(2 * SEEDS.length)
+})
+
 it('same seed, same drops; and drops do not change the map', () => {
   const plain = generateDungeon(7, dungeon).room
   const a = droppedRoom(7)

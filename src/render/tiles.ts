@@ -31,8 +31,12 @@ const NO_DECOR: Decor = {
   wall: { chance: 0, tiles: [] },
 }
 
-/** Prop.turn (0 +x, 1 +y, 2 -x, 3 -y) to the pack's rotation suffix, checked by eye on the chairs. */
-const TURN_DIR: Dir[] = ['N', 'E', 'S', 'W']
+/**
+ * Prop.turn and Chest.facing (0 +x, 1 +y, 2 -x, 3 -y: the way its front points) to the pack's rotation suffix,
+ * checked by eye on the chairs. Kenney's chests share the convention: chair_N and chestOpen_N both have their back
+ * (backrest, hinged lid) on the upper left, _E both on the upper right.
+ */
+export const TURN_DIR: Dir[] = ['N', 'E', 'S', 'W']
 
 /**
  * Which Kenney pieces to draw where. Kenney walls are thin slabs on one edge of a cell, so they
@@ -42,8 +46,9 @@ const TURN_DIR: Dir[] = ['N', 'E', 'S', 'W']
  * the bottom one joins two half walls, so it is squashed to their height.
  *
  * Walls behind the floor (−x, −y) are full height; walls between the floor and the camera
- * (+x, +y) are half height so they don't hide the hero. Props stand on floor like anything else:
- * the sim marks their tiles as walls, but no wall slabs are drawn around them.
+ * (+x, +y) are half height so they don't hide the hero. Props and chests stand on floor like anything
+ * else: the sim marks their tiles as walls, but no wall slabs are drawn around them. A chest is drawn closed here;
+ * the renderer swaps in the open texture once it is opened.
  *
  * Variation (worn tiles, dirt and plank patches, aged walls) comes from a hash of the seed and the
  * cell, so the same seed always looks the same. It is look only; the sim never sees it.
@@ -51,6 +56,8 @@ const TURN_DIR: Dir[] = ['N', 'E', 'S', 'W']
 export function pickPieces(room: Room, seed = 0, decor: Decor = NO_DECOR): Piece[] {
   const pieces: Piece[] = []
   const props = new Map(room.props.map((p) => [p.y * room.width + p.x, p]))
+  const chests = new Map(room.chests.map((c) => [c.y * room.width + c.x, c]))
+  const onFloor = (i: number) => props.has(i) || chests.has(i)
   const exit = room.exit && { x: Math.floor(room.exit.x), y: Math.floor(room.exit.y) }
   const hash = (x: number, y: number, salt: number) => noise(seed, x, y, salt)
   const pick = <T,>(xs: T[], r: number): T => xs[Math.floor(r * xs.length)]
@@ -59,10 +66,11 @@ export function pickPieces(room: Room, seed = 0, decor: Decor = NO_DECOR): Piece
   for (let y = 0; y < room.height; y++) {
     for (let x = 0; x < room.width; x++) {
       const prop = props.get(y * room.width + x)
-      if (isWall(room, x, y) && !prop) continue
+      const chest = chests.get(y * room.width + x)
+      if (isWall(room, x, y) && !prop && !chest) continue
       const d = x + y
       const add = (id: string, dir: Dir, depth: number) => pieces.push({ x, y, id: id as TileId, dir, depth })
-      const wall = (dx: number, dy: number) => isWall(room, x + dx, y + dy) && !props.has((y + dy) * room.width + x + dx)
+      const wall = (dx: number, dy: number) => isWall(room, x + dx, y + dy) && !onFloor((y + dy) * room.width + x + dx)
 
       const bx = Math.floor(x / patches.size)
       const by = Math.floor(y / patches.size)
@@ -74,6 +82,7 @@ export function pickPieces(room: Room, seed = 0, decor: Decor = NO_DECOR): Piece
       pieces[pieces.length - 1].flat = true
       if (exit && exit.x === x && exit.y === y) add('exit', 'S', d + 1)
       if (prop) add(prop.kind, TURN_DIR[prop.turn], d + 1)
+      if (chest) add('chestClosed', TURN_DIR[chest.facing], d + 1)
 
       // Back edges sort just behind anything standing in the cell; front edges just in front of it.
       const fullWall = (dir: Dir, salt: number) =>

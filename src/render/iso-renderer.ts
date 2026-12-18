@@ -1,12 +1,12 @@
 import { Application, Container, Graphics, Sprite, Text } from 'pixi.js'
 import type { Unit, Vec, World } from '../sim/types'
-import { isLit, maxHp } from '../sim/world'
+import { isLit, keysHeld, keysTotal, maxHp } from '../sim/world'
 import type { Art, SpriteArt, SpriteId } from './assets'
 import { HP_BAR, ISO_VIEW_TILES, RARITY_COLOR, SHADOW_ALPHA, TILE_H, TILE_W } from './config'
 import { armourText, hudText, weaponText } from './hud'
 import { RANK, depthKey, gridToScreen, screenToGrid } from './iso'
 import decor from '../content/decor.json'
-import { pickPieces } from './tiles'
+import { TURN_DIR, pickPieces } from './tiles'
 
 /** Explored but not lit: the remembered map. */
 const FOG_TINT = 0x4a4a5a
@@ -47,6 +47,8 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
   /** The static map, built once per run: every piece with the cell index it takes its fog from. */
   const map: { i: number; sprite: Sprite }[] = []
   let exitSprite: Sprite | undefined
+  /** Chest sprites by chest id (its index in World.chests), to swap in the open texture. */
+  const chestSprites: Sprite[] = []
   for (const piece of pickPieces(room, seed, decor)) {
     const tile = art.tiles[piece.id]
     const sprite = place(new Sprite(tile.textures[piece.dir]), tile.anchor, { x: piece.x + 0.5, y: piece.y + 0.5 })
@@ -57,6 +59,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
       standing.addChild(sprite)
     }
     if (piece.id === 'exit') exitSprite = sprite
+    if (piece.id === 'chestClosed') chestSprites[w.chests.findIndex((c) => c.x === piece.x && c.y === piece.y)] = sprite
     map.push({ i: piece.y * room.width + piece.x, sprite })
   }
 
@@ -80,11 +83,14 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
   /** Explored pieces only: lit ones in full colour, remembered ones dim. Never-seen cells stay black. */
   // ponytail: touches every piece each frame (~6k property sets); cull to the screen if profiling says so.
   function drawMap(w: World): void {
+    w.chests.forEach((c, id) => {
+      chestSprites[id].texture = art.tiles[c.open ? 'chestOpen' : 'chestClosed'].textures[TURN_DIR[c.facing]]
+    })
     for (const { i, sprite } of map) {
       sprite.visible = w.explored[i]
       if (!sprite.visible) continue
       const lit = isLit(w, { x: (i % room.width) + 0.5, y: Math.floor(i / room.width) + 0.5 })
-      sprite.tint = !lit ? FOG_TINT : sprite === exitSprite && w.keys.length > 0 ? LOCKED_TINT : 0xffffff
+      sprite.tint = !lit ? FOG_TINT : sprite === exitSprite && keysHeld(w) < keysTotal(w) ? LOCKED_TINT : 0xffffff
     }
   }
 
@@ -210,7 +216,28 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     return best?.id
   }
 
-  return { draw, toWorld, monsterAt }
+  /**
+   * The closed chest under the pointer, front-most first: its tile, or its body drawn above the tile centre (a finger
+   * lands on the lid). Open chests are no target.
+   */
+  // ponytail: a box around the art (measured from chestClosed: about ±0.3 tile wide, 40 px above the centre),
+  // not per-pixel alpha; tighten if it steals clicks from the floor behind.
+  function chestAt(screen: Vec, w: World): number | undefined {
+    const local = scene.toLocal(screen)
+    const g = screenToGrid(local)
+    let best: { id: number; depth: number } | undefined
+    w.chests.forEach((c, id) => {
+      if (c.open || !w.explored[c.y * room.width + c.x]) return
+      const centre = gridToScreen({ x: c.x + 0.5, y: c.y + 0.5 })
+      const onTile = Math.floor(g.x) === c.x && Math.floor(g.y) === c.y
+      const onBody =
+        Math.abs(local.x - centre.x) < TILE_W * 0.3 && local.y > centre.y - TILE_H * 0.6 && local.y < centre.y + TILE_H / 2
+      if ((onTile || onBody) && (!best || c.x + c.y > best.depth)) best = { id, depth: c.x + c.y }
+    })
+    return best?.id
+  }
+
+  return { draw, toWorld, monsterAt, chestAt }
 }
 
 /** `?debug=grid`: every cell's diamond outline, walls in red, to check anchors and wall rotations by eye. */

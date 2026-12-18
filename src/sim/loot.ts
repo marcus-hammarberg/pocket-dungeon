@@ -5,6 +5,8 @@ import type { ArmourStats, ItemSpec, ItemStats, Mod, Room, UnitStats } from './t
 
 /** Its own random stream, so loot-table edits never shift the map, and map edits only reshuffle loot. */
 const LOOT_SALT = 0x10075a17
+/** Chest loot has a stream of its own too, so adding chests kept every seed's monster drops. */
+const CHEST_LOOT_SALT = 0xc4e57100
 
 /** items.json: kind weights (`weapon`, `armour`), weighted bases of each kind, rarity weights (`plain`, `fine`, `rare`) and modifiers. */
 export interface LootTable extends ItemContent {
@@ -18,8 +20,11 @@ export interface LootTable extends ItemContent {
 /**
  * Decides, at generation, what each monster drops (sets `drop` on its spawn), so a seed gives the same loot
  * whatever order monsters die in. Guarantees at least one weapon better than bare hands, when there are monsters.
+ * Fills every empty chest with an item, rolled the same way: a loot chest is never empty.
  */
 export function rollDrops(room: Room, seed: number, hero: UnitStats, monsters: Record<string, UnitStats>, items: LootTable): void {
+  const chestRng = createRng(seed ^ CHEST_LOOT_SALT)
+  for (const chest of room.chests) chest.contents ??= rollItem(chestRng, items)
   const rng = createRng(seed ^ LOOT_SALT)
   for (const spawn of room.monsterSpawns) {
     if (rng.next() < (monsters[spawn.kind]?.dropChance ?? 0)) spawn.drop = rollItem(rng, items)

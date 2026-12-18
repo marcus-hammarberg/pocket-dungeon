@@ -1,10 +1,10 @@
 import type { Item, ItemStats, World } from '../sim/types'
-import { atExit, bagFullHere, keysHeld, maxHp } from '../sim/world'
+import { atExit, bagFullHere, keysHeld, keysTotal, maxHp } from '../sim/world'
 
 /** The status line shown top-left. */
 export function hudText(w: World, seed: number): string {
-  const keys = `${keysHeld(w)}/${w.room.keys.length}`
-  const locked = w.status === 'playing' && atExit(w) && w.keys.length > 0 ? ` · Exit locked: ${keys} keys` : ''
+  const keys = `${keysHeld(w)}/${keysTotal(w)}`
+  const locked = w.status === 'playing' && atExit(w) && keysHeld(w) < keysTotal(w) ? ` · Exit locked: ${keys} keys` : ''
   const full = bagFullHere(w) ? ' · Bag full' : ''
   return `Seed ${seed} · HP ${Math.ceil(Math.max(0, w.hero.hp))} / ${maxHp(w.hero)} · Keys ${keys}${locked}${full}`
 }
