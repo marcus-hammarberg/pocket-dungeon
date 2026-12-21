@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseRoom } from '../sim/room'
-import { RANK, depthKey, gridToScreen, screenToGrid } from './iso'
+import { MIN_TILE_PX, TILE_W } from './config'
+import { RANK, cameraScale, depthKey, gridToScreen, screenToGrid } from './iso'
 import { pickPieces } from './tiles'
 
 it('projects grid axes to the 2:1 diamond', () => {
@@ -42,5 +43,21 @@ describe('depthKey with the depths pickPieces gives', () => {
 
   it('draws a creature standing on the exit stairs on top of them', () => {
     expect(depthKey(7, RANK.creature)).toBeGreaterThan(depthKey(7, RANK.exit))
+  })
+})
+
+describe('cameraScale', () => {
+  it('keeps the 8-tile zoom on a laptop', () => {
+    expect(cameraScale(1440, 800)).toBe(800 / (8 * 256))
+  })
+  it('gives a landscape phone exactly MIN_TILE_PX per tile', () => {
+    expect(cameraScale(844, 390) * TILE_W).toBeCloseTo(MIN_TILE_PX, 9)
+  })
+  it('is never below either rule', () => {
+    for (const [w, h] of [[1440, 800], [844, 390], [390, 844], [320, 200], [3000, 2000]]) {
+      const s = cameraScale(w, h)
+      expect(s).toBeGreaterThanOrEqual(Math.min(w, h) / (8 * TILE_W))
+      expect(s * TILE_W).toBeGreaterThanOrEqual(MIN_TILE_PX)
+    }
   })
 })

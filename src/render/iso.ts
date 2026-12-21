@@ -1,5 +1,5 @@
 import type { Vec } from '../sim/types'
-import { TILE_H, TILE_W } from './config'
+import { ISO_VIEW_TILES, MIN_TILE_PX, TILE_H, TILE_W } from './config'
 
 /**
  * 2:1 isometric projection. Grid +x goes down-right on screen, +y goes down-left.
@@ -24,4 +24,9 @@ export const RANK = { wall: 0, exit: 1, creature: 2 } as const
  */
 export function depthKey(depth: number, rank: number): number {
   return Math.round(depth * 1000) * 4 + rank
+}
+
+/** Camera zoom: ISO_VIEW_TILES tile widths across the shorter side, but never smaller than MIN_TILE_PX per tile. */
+export function cameraScale(width: number, height: number): number {
+  return Math.max(Math.min(width, height) / (ISO_VIEW_TILES * TILE_W), MIN_TILE_PX / TILE_W)
 }

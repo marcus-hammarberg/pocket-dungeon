@@ -44,7 +44,7 @@ We build for the browser in TypeScript, so the game runs from a URL on desktop a
 | View | Isometric, 2:1 diamond projection (replaces top-down 2D) | The look we want; see the decision record below |
 | Art | Environment: Kenney "Isometric Miniature Dungeon" (CC0). Hero and monsters: AI-generated painted sprites (Gemini, see `assets/CREDITS.md`). Keys, item icons and UI still need to be created | The author is not an artist. Check the AI tool's terms before any commercial use |
 | Audio | Free libraries (Kenney, Freesound) | Hit sounds carry most of the feel; no composing needed |
-| Input | Mouse and touch click-to-move | Matches the genre and works on a phone |
+| Input | Mouse and touch click-to-move; keyboard movement on a computer (milestone 5) | Click-to-move matches the genre and works on a phone; many players on a computer expect to move with the keys |
 | Multiplayer | None | Lockstep networking is the hardest part of the original; out of scope |
 | Language experiments | Lua and Godot parked | Switching engine costs speed, and speed keeps a side project alive |
 
@@ -59,9 +59,11 @@ The controls follow the original Diablo (1996), which is played almost entirely 
 | Hold left button / finger | Keep moving or attacking toward the cursor | Not started |
 | Shift + left-click | Attack on the spot without moving | Not started |
 | 1–8 | Drink the potion in that belt slot | Milestone 5, if potions are needed at all |
+| WASD or arrows | Walk in that direction while held | Milestone 5 |
+| A key to attack or open (e.g. Space) | Attack the nearest monster in reach, or open a chest the hero faces | Milestone 5; which key and what it targets is decided when it is built |
 | I, C, Tab | Inventory, character screen, map | With the screens they open |
 
-Keyboard movement (WASD or arrows) is left out: the original has none. It is parked, not rejected; a key would only send a "move in this direction" command each tick, without touching the simulation.
+Keyboard play is our own addition: the original has none, but on a computer it is wanted (decided Dec 21). It is input only: a held key sends a move order toward the neighbouring tile in that direction, the same kind of order a click gives, so the simulation and its rules stay as they are. Up on the screen is a diagonal in tile coordinates, so the keys map to screen directions, not grid axes. The mouse keeps working alongside the keys.
 
 ## Architecture principles
 
@@ -117,6 +119,8 @@ Each milestone ends with something playable, so we can stop or change direction 
      - **Hand-made rooms:** the `parseRoom` legend gains `chests` (a letter to `"key"` or an item, string or spec). `K` stays a floor key for sim tests. The smoke-test level's 3 keys move into chests, plus a loot chest near the start holding a Fine chain shirt, sharing its room with a key chest.
      - **Done when:** in `?level=test`, the 3 keys are in chests and the level is still winnable; clicking a chest walks the hero up to it and one swing opens it; the key or item lands on the hero and is picked up (a full bag leaves the item on the floor); the open chest stays and blocks; a room with two chests holds one key and one loot item; tapping a chest's lid works on a phone. Tests: across 300 seeds with the shipped `dungeon.json`, 3 key chests, never in the start or exit room; 2–3 loot chests (fewer only when no wall spot is free), never in the start room; every chest against a wall, facing in, with a reachable front tile; existing seeds keep their monster drops. `open` in range opens the chest and gives up its contents; a chest cannot be opened twice; a move order cancels an open; an open chest blocks movement; `keysHeld` counts keys taken from chests. `parseRoom` reads the `chests` legend, works out facing, and rejects a chest with no single open side. `room.test.ts`: the smoke level is winnable through its chests. The swing and the sprites are checked by eye.
 5. **Content and feel (open-ended, time-boxed).** About 5 monster types (done early, Dec 17: see below), sound effects, hit feedback, balance pass for a 15-minute run, touch controls. Done when: a stranger can play a full run on a phone.
+   - **Too small on a phone** (seen by the author, Dec 21; **done Dec 21, 2026**, checked on a phone with `MIN_TILE_PX` at 80). The camera fits `ISO_VIEW_TILES` (8) tile widths across the shorter side of the screen, so a phone gets about 50 px per tile and the hero, monsters and chests are hard to see and tap. Plan: landscape only on phones. On a small upright touch screen (`(orientation: portrait) and (pointer: coarse) and (max-width: 700px)`) a "Turn your phone sideways to play" text screen covers the game and pauses it like the bag does. A minimum tile size, `MIN_TILE_PX = 80` in `config.ts` (tuned on a real phone), applied by `cameraScale` in `iso.ts` with a unit test. Draw at device pixel density, capped at 2x, so it stays sharp. HUD and bag fixed only if they don't fit a short screen. The orientation lock API is left out because iPhone Safari can't do it. No Missing assets row: the text is the final design. Renderer and input only; the sim doesn't change. Done when, checked by eye on a phone: upright shows the screen and pauses, sideways is bigger and sharp, and `?level=test` is playable to the end. Pinch zoom stays parked.
+   - **Keyboard play on a computer** (wanted by the author, Dec 21). WASD or arrows move while held (diagonals with two keys), and one key attacks or opens, so a full run can be played without the mouse. See Controls above. Input only (`main.ts`); a test covers the key-to-direction mapping. Done when: a run in `?level=test` can be won with the keyboard alone.
 6. **Ship.** Static deploy to a public URL.
 
 ## Parking lot
@@ -130,6 +134,7 @@ Ideas that are wanted but wait for a later milestone. Nothing here gets built be
 | Negative ("cursed") modifiers, e.g. a rusty weapon that hits harder but slower, or armour with −10 max HP | Milestone 5, after playing 4c |
 | Modifier words that grow with the rolled value (Honed, Keen, Razor) | After 4b, data only |
 | Comparison arrows in the bag ("+10% armour vs equipped") | After 4c, if comparing by eye is too hard |
+| Pinch or wheel zoom, chosen by the player | Milestone 5, if the fixed phone zoom isn't enough |
 
 ## Missing assets
 

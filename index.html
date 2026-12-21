@@ -10,6 +10,11 @@
       dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
       dialog h1 { margin: 0 0 0.5em; }
       dialog button { font-size: 1rem; padding: 0.6em 1em; margin: 0.25em; }
+      #turn { display: none; }
+      /* Same query as `portrait` in src/main.ts: keep the two in step. */
+      @media (orientation: portrait) and (pointer: coarse) and (max-width: 700px) {
+        #turn { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 2em; box-sizing: border-box; background: #0d0d10; color: #eee; font: 1.5rem sans-serif; text-align: center; }
+      }
       #bag-button { position: fixed; top: 12px; right: 12px; font: 1rem sans-serif; padding: 0.6em 1em; }
       #bag { text-align: left; min-width: min(28em, 90vw); }
       #bag ol { padding-left: 1.5em; }
@@ -21,6 +26,7 @@
     </style>
   </head>
   <body>
+    <div id="turn">Turn your phone sideways to play</div>
     <dialog id="end">
       <h1></h1>
       <p></p>

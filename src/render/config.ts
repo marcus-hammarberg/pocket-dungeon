@@ -7,6 +7,8 @@ export const TILE_W = 256
 export const TILE_H = 128
 /** Isometric zoom: how many tile widths fit across the shorter side of the screen. */
 export const ISO_VIEW_TILES = 8
+/** Smallest on-screen width of a tile in CSS px; tune on a real phone. */
+export const MIN_TILE_PX = 80
 
 /** Creature shadow: a black oval at the feet, this opaque. */
 export const SHADOW_ALPHA = 0.35

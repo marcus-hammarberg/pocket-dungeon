@@ -29,7 +29,7 @@ function readSeed(): number {
 
 const seed = readSeed()
 const app = new Application()
-await app.init({ resizeTo: window, background: '#000000', antialias: true })
+await app.init({ resizeTo: window, background: '#000000', antialias: true, resolution: Math.min(devicePixelRatio, 2), autoDensity: true })
 document.body.appendChild(app.canvas)
 
 // ?level=test plays the small hand-made level in src/content/test-level.json: a 30-second check of the whole game.
@@ -98,11 +98,15 @@ app.stage.on('pointerdown', (e) => {
   else pending.push({ type: 'move', to: p })
 })
 
+// Same query as the "turn your phone" overlay in index.html: keep the two in step.
+const portrait = matchMedia('(orientation: portrait) and (pointer: coarse) and (max-width: 700px)')
+const paused = (): boolean => bag.open || portrait.matches
+
 // Fixed timestep: the sim always advances in whole ticks, however fast the screen refreshes.
 let acc = 0
 app.ticker.add((ticker) => {
-  // Paused: no time builds up, so closing the bag doesn't fast-forward.
-  acc = bag.open ? 0 : acc + Math.min(ticker.deltaMS, MAX_FRAME_MS)
+  // Paused: no time builds up, so closing the bag or turning the phone doesn't fast-forward.
+  acc = paused() ? 0 : acc + Math.min(ticker.deltaMS, MAX_FRAME_MS)
   while (acc >= TICK_MS) {
     step(world, pending.splice(0))
     acc -= TICK_MS

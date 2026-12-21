@@ -5,6 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 - `npm run dev`: dev server with hot reload
+- `npm run dev -- --host`: dev server reachable on the local network, to test on a phone over wifi
 - `npm test`: all tests once (Vitest); `npm run test:watch` to watch
 - `npx vitest run src/sim/world.test.ts -t "kills the monster"`: one file / one test by name
 - `npm run build`: type-check (`tsc`) then production build to `dist/` (relative base, any static host)

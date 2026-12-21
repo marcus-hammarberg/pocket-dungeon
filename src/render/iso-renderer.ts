@@ -2,9 +2,9 @@ import { Application, Container, Graphics, Sprite, Text } from 'pixi.js'
 import type { Unit, Vec, World } from '../sim/types'
 import { isLit, keysHeld, keysTotal, maxHp } from '../sim/world'
 import type { Art, SpriteArt, SpriteId } from './assets'
-import { HP_BAR, ISO_VIEW_TILES, RARITY_COLOR, SHADOW_ALPHA, TILE_H, TILE_W } from './config'
+import { HP_BAR, RARITY_COLOR, SHADOW_ALPHA, TILE_H, TILE_W } from './config'
 import { armourText, hudText, weaponText } from './hud'
-import { RANK, depthKey, gridToScreen, screenToGrid } from './iso'
+import { RANK, cameraScale, depthKey, gridToScreen, screenToGrid } from './iso'
 import decor from '../content/decor.json'
 import { TURN_DIR, pickPieces } from './tiles'
 
@@ -72,9 +72,9 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     return s
   }
 
-  /** Centres the hero. Zoom fits ISO_VIEW_TILES tile widths across the shorter side of the screen. */
+  /** Centres the hero. Zoom: see cameraScale. */
   function placeCamera(w: World): void {
-    const scale = Math.min(app.screen.width, app.screen.height) / (ISO_VIEW_TILES * TILE_W)
+    const scale = cameraScale(app.screen.width, app.screen.height)
     scene.scale.set(scale)
     const hero = gridToScreen(w.hero.pos)
     scene.position.set(app.screen.width / 2 - hero.x * scale, app.screen.height / 2 - hero.y * scale)
