@@ -33,6 +33,9 @@
     "zombie": { "file": "sprites/monster-zombie-256.png", "anchor": [0.5, 1], "height": 0.7, "faces": "right" },
     "spider": { "file": "sprites/monster-spider-256.png", "anchor": [0.5, 1], "height": 0.42, "faces": "right" },
     "bat": { "file": "sprites/monster-bat-256.png", "anchor": [0.5, 1.7], "height": 0.45, "faces": "right" },
-    "slime": { "file": "sprites/monster-slime-256.png", "anchor": [0.5, 1], "height": 0.33, "faces": "right" }
+    "slime": { "file": "sprites/monster-slime-256.png", "anchor": [0.5, 1], "height": 0.33, "faces": "right" },
+    "key1": { "file": "sprites/key-1-256.png", "anchor": [0, 0], "height": 0.3, "faces": "right" },
+    "key2": { "file": "sprites/key-2-256.png", "anchor": [0, 0], "height": 0.3, "faces": "right" },
+    "key3": { "file": "sprites/key-3-256.png", "anchor": [0, 0], "height": 0.3, "faces": "right" }
   }
 }

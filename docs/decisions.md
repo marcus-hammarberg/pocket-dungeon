@@ -142,7 +142,6 @@ Things in the game that still draw as placeholders. Each gets a manifest id in `
 
 | Asset | Placeholder now | Needed for |
 | --- | --- | --- |
-| Key (on the floor) | Gold diamond drawn in code (`iso-renderer.ts`, `drawFloor`) | Milestone 3 (done) |
 | Weapon on the floor | Sliver drawn in code (`iso-renderer.ts`, `drawFloor`), tinted by rarity; the same shape for every weapon, so the old weapon dropped on pickup looks like the new one never left | Milestone 4a |
 | Weapon icons (dagger, short sword, mace, war axe) | The name as text, in the HUD and (from 4c) the bag screen. One small sprite per weapon could also replace the floor sliver and tell weapons apart there | Milestone 4c (inventory) |
 | Armour on the floor | Oval drawn in code (`iso-renderer.ts`, `drawFloor`), tinted by rarity; the same for every armour | Milestone 4c |

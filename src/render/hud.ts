@@ -1,12 +1,12 @@
 import type { Item, ItemStats, World } from '../sim/types'
 import { atExit, bagFullHere, keysHeld, keysTotal, maxHp } from '../sim/world'
 
-/** The status line shown top-left. */
+/** The status line shown top-left. Held keys show as icons under the text lines, not here. */
 export function hudText(w: World, seed: number): string {
   const keys = `${keysHeld(w)}/${keysTotal(w)}`
   const locked = w.status === 'playing' && atExit(w) && keysHeld(w) < keysTotal(w) ? ` · Exit locked: ${keys} keys` : ''
   const full = bagFullHere(w) ? ' · Bag full' : ''
-  return `Seed ${seed} · HP ${Math.ceil(Math.max(0, w.hero.hp))} / ${maxHp(w.hero)} · Keys ${keys}${locked}${full}`
+  return `Seed ${seed} · HP ${Math.ceil(Math.max(0, w.hero.hp))} / ${maxHp(w.hero)}${locked}${full}`
 }
 
 /** The weapon line under it, tinted by rarity in the renderer: name and effective numbers. */

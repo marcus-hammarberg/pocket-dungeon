@@ -12,7 +12,10 @@ import { TURN_DIR, pickPieces } from './tiles'
 const FOG_TINT = 0x4a4a5a
 /** The exit stairs while keys are missing. */
 const LOCKED_TINT = 0x9a9a9a
-const KEY_COLOR = { lit: 0xf0c419, seen: 0x6e5a12 }
+/** A key the hero doesn't hold yet, in the HUD row. */
+const MISSING_KEY = { tint: 0x333333, alpha: 0.5 }
+/** HUD key icon height in screen pixels. */
+const KEY_ICON_PX = 40
 
 /** One creature on screen: shadow, sprite and HP bar, positioned at its feet. */
 interface CreatureView {
@@ -31,7 +34,7 @@ interface CreatureView {
 export function createIsoRenderer(app: Application, seed: number, art: Art, w: World) {
   const scene = new Container()
   const floors = new Container()
-  /** Flat things on the floor (keys): above floors, under everything standing. */
+  /** Flat things on the floor (items): above floors, under everything standing. */
   const flat = new Graphics()
   const standing = new Container({ sortableChildren: true })
   scene.addChild(floors, flat, standing)
@@ -41,7 +44,14 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     line.position.set(12, 12 + row * 24)
     return line
   })
-  app.stage.addChild(scene, hud, weaponHud, armourHud)
+  /** One icon per key, under the text lines: a different key each, dimmed until held. */
+  const keyIcons = Array.from({ length: keysTotal(w) }, (_, i) => {
+    const icon = new Sprite(art.sprites[`key${(i % 3) + 1}` as SpriteId].texture)
+    icon.scale.set(KEY_ICON_PX / icon.texture.height)
+    icon.position.set(12 + i * (icon.width + 6), 12 + 3 * 24)
+    return icon
+  })
+  app.stage.addChild(scene, hud, weaponHud, armourHud, ...keyIcons)
 
   const { room } = w
   /** The static map, built once per run: every piece with the cell index it takes its fog from. */
@@ -95,8 +105,8 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
   }
 
   /**
-   * Keys and items have no art yet: a gold diamond for a key; for an item, in its rarity's colour, a long sliver
-   * (weapon) or an oval (armour). Shown once explored.
+   * Items have no art yet: in its rarity's colour, a long sliver (weapon) or an oval (armour). Shown once explored.
+   * A key never lies on the floor in play: a chest's key is taken the tick it comes out.
    */
   function drawFloor(w: World): void {
     flat.clear()
@@ -115,17 +125,6 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
         { x: it.x - 0.05, y: it.y + 0.05 },
       ].map(gridToScreen)
       flat.poly(corners.flatMap((p) => [p.x, p.y])).fill(color)
-    }
-    for (const k of w.keys) {
-      if (!w.explored[Math.floor(k.y) * room.width + Math.floor(k.x)]) continue
-      const r = 0.22
-      const corners = [
-        { x: k.x, y: k.y - r },
-        { x: k.x + r, y: k.y },
-        { x: k.x, y: k.y + r },
-        { x: k.x - r, y: k.y },
-      ].map(gridToScreen)
-      flat.poly(corners.flatMap((p) => [p.x, p.y])).fill(isLit(w, k) ? KEY_COLOR.lit : KEY_COLOR.seen)
     }
   }
 
@@ -197,6 +196,11 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     weaponHud.tint = w.hero.weapon ? RARITY_COLOR[w.hero.weapon.rarity].lit : 0xffffff
     armourHud.text = armourText(w)
     armourHud.tint = w.hero.armour ? RARITY_COLOR[w.hero.armour.rarity].lit : 0xffffff
+    keyIcons.forEach((icon, i) => {
+      const held = i < keysHeld(w)
+      icon.tint = held ? 0xffffff : MISSING_KEY.tint
+      icon.alpha = held ? 1 : MISSING_KEY.alpha
+    })
   }
 
   function toWorld(screen: Vec): Vec {
