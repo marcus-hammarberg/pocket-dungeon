@@ -1,8 +1,16 @@
 import type { Item, World } from '../sim/types'
-import { keysHeld, keysTotal } from '../sim/world'
+import { keysHeld, keysTotal, maxHp } from '../sim/world'
 import { spriteUrl } from './assets'
 import { RARITY_COLOR } from './config'
-import { beltMessage, exitLocked } from './hud'
+import { beltMessage, beltStage, exitLocked } from './hud'
+
+/** The damage drawn over the strap, cumulative: scratches, cracks and popped stitches, a tear, a near split. Shown by CSS from `data-stage`. */
+const DAMAGE_SVG = `<svg class="belt-damage" viewBox="0 0 720 100" preserveAspectRatio="none" aria-hidden="true">
+<g class="d1" stroke="#e6c88c" stroke-width="1.5" opacity="0.6" fill="none"><path d="M90 30l40 6M96 40l30 4M400 62l50-6M410 70l36-4M600 28l34 8"/></g>
+<g class="d2" fill="none"><path d="M250 12l14 22-10 14 16 20M520 88l-12-26 14-16-8-24" stroke="#150b05" stroke-width="2.5"/><path d="M330 8v10M345 8v10M560 8v10" stroke="#150b05" stroke-width="4" stroke-linecap="round"/></g>
+<g class="d3"><path d="M150 0l24 30-18 12 22 20-14 38H120l10-38-16-20 20-14-18-28z" fill="#0d0603"/><path d="M150 0l24 30-18 12 22 20-14 38" fill="none" stroke="#c9a070" stroke-width="2" stroke-dasharray="3 3"/></g>
+<g class="d4"><path d="M350 0l-16 24 22 14-20 20 18 18-14 24h34l-4-24 18-18-18-20 16-14-8-24z" fill="#050201"/><path d="M345 28l22 8M340 55l26-6M346 78l20-10" stroke="#c9a070" stroke-width="2"/></g>
+</svg>`
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`
 
@@ -44,12 +52,22 @@ export function createBeltHud(root: HTMLElement, onOpen: () => void) {
   strap.setAttribute('aria-label', 'Open the belt (I)')
   strap.addEventListener('click', onOpen)
   root.replaceChildren(message, strap)
+  strap.dataset.stage = '0'
   let h = 0
   new ResizeObserver(() => (h = strap.offsetHeight)).observe(strap)
+  const damage = el('div', '', DAMAGE_SVG).firstElementChild!
   let last = ''
+  let stage = 0
 
   function update(w: World): void {
     const { hero } = w
+    const now = beltStage(hero.hp, maxHp(hero))
+    if (now !== stage) {
+      // Shake only as it gets worse; regen mending it is quiet.
+      if (now > stage) strap.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 250 })
+      stage = now
+      strap.dataset.stage = String(now)
+    }
     const msg = beltMessage(w)
     const locked = exitLocked(w)
     const total = keysTotal(w)
@@ -99,7 +117,7 @@ export function createBeltHud(root: HTMLElement, onOpen: () => void) {
     }
     ring.append(hooks)
 
-    strap.replaceChildren(badge, sheath, ...pouches, ring)
+    strap.replaceChildren(damage, badge, sheath, ...pouches, ring)
   }
 
   return { update, height: () => h }
