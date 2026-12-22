@@ -15,7 +15,7 @@ export const SHADOW_ALPHA = 0.35
 /** HP bar above a creature's head; width in tile widths, the rest in source pixels. */
 export const HP_BAR = { width: 0.35, height: 14, gap: 24 }
 
-/** Placeholder rarity colours: floor items, HUD lines and the bag screen. Gold is kept for keys. */
+/** Placeholder rarity colours: floor items, HUD lines and the belt screen. Gold is kept for keys. */
 export const RARITY_COLOR: Record<Rarity, { lit: number; seen: number }> = {
   plain: { lit: 0xc8d0d8, seen: 0x4a5058 },
   fine: { lit: 0x5fd35f, seen: 0x245224 },

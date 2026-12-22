@@ -3,7 +3,7 @@ import dungeon from './content/dungeon.json'
 import items from './content/items.json'
 import units from './content/units.json'
 import { loadArt } from './render/assets'
-import { renderBag } from './render/bag-screen'
+import { renderBelt } from './render/belt-screen'
 import { createIsoRenderer } from './render/iso-renderer'
 import testLevel from './content/test-level.json'
 import { generateDungeon } from './sim/generate'
@@ -50,26 +50,26 @@ end.querySelector('#new')!.addEventListener('click', () => {
   location.assign(url)
 })
 
-// The bag pauses the game while open. Its commands apply at once, which is the same as at the start of the next
+// The belt pauses the game while open. Its commands apply at once, which is the same as at the start of the next
 // tick: no tick runs in between.
-const bag = document.querySelector<HTMLDialogElement>('#bag')!
-function showBag(): void {
-  renderBag(bag, world, (c) => {
+const belt = document.querySelector<HTMLDialogElement>('#belt')!
+function showBelt(): void {
+  renderBelt(belt, world, (c) => {
     command(world, c)
-    showBag()
+    showBelt()
   })
 }
-function toggleBag(): void {
-  if (bag.open) bag.close()
+function toggleBelt(): void {
+  if (belt.open) belt.close()
   else if (world.status === 'playing') {
-    showBag()
-    bag.showModal()
+    showBelt()
+    belt.showModal()
   }
 }
-document.querySelector('#bag-button')!.addEventListener('click', toggleBag)
-bag.querySelector('#bag-close')!.addEventListener('click', () => bag.close())
+document.querySelector('#belt-button')!.addEventListener('click', toggleBelt)
+belt.querySelector('#belt-close')!.addEventListener('click', () => belt.close())
 addEventListener('keydown', (e) => {
-  if (e.key.toLowerCase() === 'i' && !e.repeat) toggleBag() // Esc closes it too: the dialog does that itself
+  if (e.key.toLowerCase() === 'i' && !e.repeat) toggleBelt() // Esc closes it too: the dialog does that itself
 })
 
 /** Shows the win or loss screen. The run time comes from sim ticks, not the clock. */
@@ -100,12 +100,12 @@ app.stage.on('pointerdown', (e) => {
 
 // Same query as the "turn your phone" overlay in index.html: keep the two in step.
 const portrait = matchMedia('(orientation: portrait) and (pointer: coarse) and (max-width: 700px)')
-const paused = (): boolean => bag.open || portrait.matches
+const paused = (): boolean => belt.open || portrait.matches
 
 // Fixed timestep: the sim always advances in whole ticks, however fast the screen refreshes.
 let acc = 0
 app.ticker.add((ticker) => {
-  // Paused: no time builds up, so closing the bag or turning the phone doesn't fast-forward.
+  // Paused: no time builds up, so closing the belt or turning the phone doesn't fast-forward.
   acc = paused() ? 0 : acc + Math.min(ticker.deltaMS, MAX_FRAME_MS)
   while (acc >= TICK_MS) {
     step(world, pending.splice(0))

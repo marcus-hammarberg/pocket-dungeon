@@ -12,8 +12,8 @@ const CLICK_SLOP = 0.2
 const REPATH_TICKS = 15
 /** A monster gives up if the walk to the hero is longer than this many times its aggro range. */
 const CHASE_LIMIT = 2
-/** Slots in the hero's bag. */
-export const BAG_SIZE = 8
+/** Slots in the hero's belt. */
+export const BELT_SIZE = 8
 /** Armour never takes more than this percent off a hit, so the hero always takes real damage. */
 export const ARMOUR_CAP = 60
 
@@ -39,7 +39,7 @@ export function createWorld(
       repathIn: 0,
       weapon: null,
       armour: null,
-      bag: kind === 'hero' ? Array<Item | null>(BAG_SIZE).fill(null) : [],
+      belt: kind === 'hero' ? Array<Item | null>(BELT_SIZE).fill(null) : [],
       ...(drop && { drop }),
     }
   }
@@ -66,10 +66,10 @@ export function maxHp(unit: Unit): number {
   return unit.stats.maxHp + (unit.armour?.maxHp ?? 0)
 }
 
-/** Something lies under the hero that they would pick up, but the bag is full: the HUD says so. */
-export function bagFullHere(world: World): boolean {
+/** Something lies under the hero that they would pick up, but the belt is full: the HUD says so. */
+export function beltFullHere(world: World): boolean {
   const { hero } = world
-  return hero.bag.every(Boolean) && world.items.some((i) => !i.wait && sameTile(i, hero.pos))
+  return hero.belt.every(Boolean) && world.items.some((i) => !i.wait && sameTile(i, hero.pos))
 }
 
 function sameTile(a: Vec, b: Vec): boolean {
@@ -131,22 +131,22 @@ export function step(world: World, commands: Command[]): void {
 }
 
 /**
- * Applies one player command. `step` applies a tick's commands first; the bag screen calls this directly while the
+ * Applies one player command. `step` applies a tick's commands first; the belt screen calls this directly while the
  * game is paused, which is the same as applying it at the start of the next tick.
  */
 export function command(world: World, c: Command): void {
   const hero = world.hero
   if (c.type === 'equip' || c.type === 'drop') {
-    const item = Number.isInteger(c.slot) ? hero.bag[c.slot] : undefined
+    const item = Number.isInteger(c.slot) ? hero.belt[c.slot] : undefined
     if (!item) return // an empty or made-up slot: ignore it
     if (c.type === 'drop') {
-      hero.bag[c.slot] = null
+      hero.belt[c.slot] = null
       world.items.push({ ...tileCentre(hero.pos), item, wait: true })
     } else if (item.kind === 'weapon') {
-      hero.bag[c.slot] = hero.weapon
+      hero.belt[c.slot] = hero.weapon
       hero.weapon = item
     } else {
-      hero.bag[c.slot] = hero.armour
+      hero.belt[c.slot] = hero.armour
       hero.armour = item
       hero.hp = Math.min(hero.hp, maxHp(hero))
     }
@@ -212,7 +212,7 @@ function tileCentre(p: Vec): Vec {
 
 /**
  * Smart pickup of whatever lies under the hero. A weapon with more damage per second is equipped and the old one
- * bagged; armour is only worn into an empty slot; everything else goes into the bag. With the bag full, things stay
+ * stowed; armour is only worn into an empty slot; everything else goes into the belt. With the belt full, things stay
  * on the floor, except that a better weapon is still equipped and the old one dropped. Never loses an item.
  */
 function pickUp(world: World): void {
@@ -230,8 +230,8 @@ function pickUp(world: World): void {
     if (item.kind === 'weapon' && dps(item) > dps(hero.weapon ?? hero.stats)) [spare, hero.weapon] = [hero.weapon, item]
     else if (item.kind === 'armour' && !hero.armour) [spare, hero.armour] = [null, item]
     if (!spare) continue
-    const free = hero.bag.indexOf(null)
-    if (free >= 0) hero.bag[free] = spare
+    const free = hero.belt.indexOf(null)
+    if (free >= 0) hero.belt[free] = spare
     else left.push(spare === item ? floor : { ...tileCentre(hero.pos), item: spare })
   }
   world.items = [...world.items.filter((i) => !here.includes(i)), ...left]

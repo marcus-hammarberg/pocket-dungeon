@@ -7,9 +7,9 @@ export interface Vec {
 export type Command =
   | { type: 'move'; to: Vec }
   | { type: 'attack'; targetId: number }
-  /** Swap the item in that bag slot with the one worn in its slot. */
+  /** Swap the item in that belt slot with the one worn in its slot. */
   | { type: 'equip'; slot: number }
-  /** Put the item in that bag slot on the floor under the hero. */
+  /** Put the item in that belt slot on the floor under the hero. */
   | { type: 'drop'; slot: number }
   /** Walk up to that chest (an index into `world.chests`) and open it with one swing. */
   | { type: 'open'; chestId: number }
@@ -82,7 +82,7 @@ export interface RoomItem extends Vec {
 /** An item lying on the floor during play. */
 export interface FloorItem extends Vec {
   item: Item
-  /** Dropped by the hero from the bag: not picked up again until they have left its tile. */
+  /** Dropped by the hero from the belt: not picked up again until they have left its tile. */
   wait?: true
 }
 
@@ -178,8 +178,8 @@ export interface Unit {
   weapon: WeaponItem | null
   /** Hero only: the worn armour, or null. */
   armour: ArmourItem | null
-  /** Hero only: BAG_SIZE slots, null where empty. Empty for monsters. */
-  bag: (Item | null)[]
+  /** Hero only: BELT_SIZE slots, null where empty. Empty for monsters. */
+  belt: (Item | null)[]
 }
 
 export interface World {

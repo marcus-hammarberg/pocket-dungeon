@@ -1,11 +1,11 @@
 import type { Item, ItemStats, World } from '../sim/types'
-import { atExit, bagFullHere, keysHeld, keysTotal, maxHp } from '../sim/world'
+import { atExit, beltFullHere, keysHeld, keysTotal, maxHp } from '../sim/world'
 
 /** The status line shown top-left. Held keys show as icons under the text lines, not here. */
 export function hudText(w: World, seed: number): string {
   const keys = `${keysHeld(w)}/${keysTotal(w)}`
   const locked = w.status === 'playing' && atExit(w) && keysHeld(w) < keysTotal(w) ? ` · Exit locked: ${keys} keys` : ''
-  const full = bagFullHere(w) ? ' · Bag full' : ''
+  const full = beltFullHere(w) ? ' · Belt full' : ''
   return `Seed ${seed} · HP ${Math.ceil(Math.max(0, w.hero.hp))} / ${maxHp(w.hero)}${locked}${full}`
 }
 
@@ -20,7 +20,7 @@ export function armourText(w: World): string {
   return w.hero.armour ? itemText(w.hero.armour) : 'No armour'
 }
 
-/** An item's name and numbers, as the HUD and the bag screen show them. */
+/** An item's name and numbers, as the HUD and the belt screen show them. */
 export function itemText(item: Item | (ItemStats & { kind: 'weapon' })): string {
   if (item.kind === 'weapon') return `${item.name} · ${item.damage} dmg / ${item.attackCooldown} s`
   return `${item.name} · ${item.armour}% armour${item.maxHp ? ` · +${item.maxHp} HP` : ''}`

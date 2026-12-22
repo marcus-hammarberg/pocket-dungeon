@@ -4,7 +4,7 @@ import { parseRoom } from './room'
 import { GRUNT, HERO, SWORD, run } from './test-fixtures'
 import { makeItem } from './item'
 import type { ArmourItem, ItemSpec, World } from './types'
-import { atExit, bagFullHere, command, createWorld, isLit, keysHeld, maxHp, step, unitAt } from './world'
+import { atExit, beltFullHere, command, createWorld, isLit, keysHeld, maxHp, step, unitAt } from './world'
 
 const OPEN = parseRoom(['##########', '#H.......#', '#........#', '##########'])
 const FAR_MONSTER = parseRoom(['##########', '#H...M...#', '##########']) // 4 tiles apart, outside aggro 3
@@ -243,7 +243,7 @@ describe('loot', () => {
   })
 })
 
-describe('gear and the bag', () => {
+describe('gear and the belt', () => {
   const GEAR = {
     weapons: { sword: SWORD, mace: { name: 'Mace', damage: 20, attackCooldown: 0.8 }, stick: { name: 'Stick', damage: 11, attackCooldown: 0.5 } },
     armours: { vest: { name: 'Vest', armour: 30 }, coat: { name: 'Coat', armour: 20 }, slab: { name: 'Slab', armour: 90 } },
@@ -251,7 +251,7 @@ describe('gear and the bag', () => {
   }
   const item = (spec: string | ItemSpec) => makeItem(typeof spec === 'string' ? { base: spec } : spec, GEAR)
   const BEAR_COAT = { base: 'coat', suffix: { id: 'bear', value: 20 } }
-  const names = (w: World) => w.hero.bag.map((i) => i?.name ?? null)
+  const names = (w: World) => w.hero.belt.map((i) => i?.name ?? null)
   const floor = (w: World) => w.items.map((i) => i.item.name)
   /** A hero alone on a corridor, things lying under their feet. */
   function standingOn(...things: (string | ItemSpec)[]): World {
@@ -287,7 +287,7 @@ describe('gear and the bag', () => {
   })
 
   describe('smart pickup', () => {
-    it('equips a better weapon and bags the old one; bags a worse one', () => {
+    it('equips a better weapon and stows the old one; stows a worse one', () => {
       const w = standingOn('mace')
       expect(w.hero.weapon?.name).toBe('Mace')
       w.items = [{ x: 1.5, y: 1.5, item: item('sword') }, { x: 1.5, y: 1.5, item: item('stick') }]
@@ -297,17 +297,17 @@ describe('gear and the bag', () => {
       expect(w.items).toEqual([])
     })
 
-    it('wears armour only into an empty slot, and bags the rest', () => {
+    it('wears armour only into an empty slot, and stows the rest', () => {
       const w = standingOn('vest', 'coat')
       expect(w.hero.armour?.name).toBe('Vest')
       expect(names(w)[0]).toBe('Coat')
     })
 
-    it('with a full bag, leaves things on the floor, but still takes a better weapon and drops the old one', () => {
+    it('with a full belt, leaves things on the floor, but still takes a better weapon and drops the old one', () => {
       const w = standingOn('mace', 'vest', ...Array(8).fill('stick'), 'coat')
       expect(names(w)).toEqual(Array(8).fill('Stick'))
       expect(floor(w)).toEqual(['Coat'])
-      expect(bagFullHere(w)).toBe(true)
+      expect(beltFullHere(w)).toBe(true)
       w.items.push({ x: 1.5, y: 1.5, item: item('sword') })
       step(w, [])
       expect(w.hero.weapon?.name).toBe('Sword')
@@ -315,7 +315,7 @@ describe('gear and the bag', () => {
     })
   })
 
-  describe('bag commands', () => {
+  describe('belt commands', () => {
     it('equip swaps the item with the one worn', () => {
       const w = standingOn('sword', 'mace')
       command(w, { type: 'equip', slot: 0 })
@@ -414,11 +414,11 @@ describe('chests', () => {
     expect(w.status).toBe('won')
   })
 
-  it('with a full bag, what was in it stays on the floor under the hero', () => {
+  it('with a full belt, what was in it stays on the floor under the hero', () => {
     const vest = makeItem({ base: 'vest' }, GEAR) as ArmourItem
     const w = chestWorld('vest', {})
     w.hero.armour = vest
-    w.hero.bag.fill(vest)
+    w.hero.belt.fill(vest)
     run(w, 120, [open])
     expect(w.chests[0].open).toBe(true)
     expect(w.items.map((i) => [i.x, i.y, i.item.name])).toEqual([[3.5, 2.5, 'Vest']])

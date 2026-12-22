@@ -23,14 +23,14 @@ function line(tag: 'p' | 'span', text: string, item: Item | null): HTMLElement {
 }
 
 /**
- * Fills the bag dialog: what the hero wears, then every bag slot with Equip and Drop buttons. It only reads the
+ * Fills the belt dialog: what the hero wears, then every belt slot with Equip and Drop buttons. It only reads the
  * world; the buttons hand a command to `send`, which applies it and calls this again.
  */
-export function renderBag(dialog: HTMLElement, w: World, send: (c: Command) => void): void {
+export function renderBelt(dialog: HTMLElement, w: World, send: (c: Command) => void): void {
   const { hero } = w
   dialog.querySelector('#worn')!.replaceChildren(line('p', weaponText(w), hero.weapon), line('p', armourText(w), hero.armour))
   dialog.querySelector('#slots')!.replaceChildren(
-    ...hero.bag.map((item, slot) => {
+    ...hero.belt.map((item, slot) => {
       const li = document.createElement('li')
       li.append(line('span', item ? itemText(item) : 'Empty', item))
       if (item) {

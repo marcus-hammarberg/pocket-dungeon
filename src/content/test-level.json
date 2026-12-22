@@ -1,5 +1,5 @@
 {
-  "about": "Hand-made smoke-test level, played with ?level=test: four rooms, one of each monster, every prop kind, the exit and 3 keys, each in a chest. A loot chest by the start holds a Sturdy Chain shirt (Fine), in the same room as a key chest. A Plain dagger lies next to the hero, the spider drops a Fine short sword and the zombie a Rare mace: every rarity in one run. A Padded vest lies by the hero (worn at once) and the slime drops a Leather coat of the Bear (goes into the bag). About 30 seconds.",
+  "about": "Hand-made smoke-test level, played with ?level=test: four rooms, one of each monster, every prop kind, the exit and 3 keys, each in a chest. A loot chest by the start holds a Sturdy Chain shirt (Fine), in the same room as a key chest. A Plain dagger lies next to the hero, the spider drops a Fine short sword and the zombie a Rare mace: every rarity in one run. A Padded vest lies by the hero (worn at once) and the slime drops a Leather coat of the Bear (goes into the belt). About 30 seconds.",
   "monsters": { "s": "skeleton", "z": "zombie", "x": "spider", "v": "bat", "o": "slime" },
   "items": { "d": "dagger", "a": "paddedVest" },
   "drops": {

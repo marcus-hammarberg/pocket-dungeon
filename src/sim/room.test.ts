@@ -116,7 +116,7 @@ describe('the shipped test level (?level=test)', () => {
       expect(w.chests[id].open, `chest ${id}`).toBe(true)
     }
     expect(keysHeld(w)).toBe(3)
-    expect([w.hero.armour, ...w.hero.bag].map((i) => i?.name)).toContain('Sturdy Chain shirt')
+    expect([w.hero.armour, ...w.hero.belt].map((i) => i?.name)).toContain('Sturdy Chain shirt')
     run(w, 600, [{ type: 'move', to: room.exit! }])
     expect(w.status).toBe('won')
   })

@@ -15,15 +15,15 @@
       @media (orientation: portrait) and (pointer: coarse) and (max-width: 700px) {
         #turn { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 2em; box-sizing: border-box; background: #0d0d10; color: #eee; font: 1.5rem sans-serif; text-align: center; }
       }
-      #bag-button { position: fixed; top: 12px; right: 12px; font: 1rem sans-serif; padding: 0.6em 1em; }
-      #bag { text-align: left; min-width: min(28em, 90vw); }
-      #bag ol { padding-left: 1.5em; }
-      #bag li { display: flex; align-items: center; gap: 0.25em; min-height: 2.6em; }
-      #bag li span { flex: 1; }
-      #bag li button { margin: 0; padding: 0.4em 0.8em; }
-      #bag .empty { color: #777; }
-      #bag .icon { height: 2em; vertical-align: middle; margin-right: 0.4em; }
-      #bag h2 { font-size: 1rem; color: #aaa; margin: 1em 0 0.25em; }
+      #belt-button { position: fixed; top: 12px; right: 12px; font: 1rem sans-serif; padding: 0.6em 1em; }
+      #belt { text-align: left; min-width: min(28em, 90vw); }
+      #belt ol { padding-left: 1.5em; }
+      #belt li { display: flex; align-items: center; gap: 0.25em; min-height: 2.6em; }
+      #belt li span { flex: 1; }
+      #belt li button { margin: 0; padding: 0.4em 0.8em; }
+      #belt .empty { color: #777; }
+      #belt .icon { height: 2em; vertical-align: middle; margin-right: 0.4em; }
+      #belt h2 { font-size: 1rem; color: #aaa; margin: 1em 0 0.25em; }
     </style>
   </head>
   <body>
@@ -34,14 +34,14 @@
       <button id="again">Try this dungeon again</button>
       <button id="new">New dungeon</button>
     </dialog>
-    <button id="bag-button" aria-keyshortcuts="I">Bag</button>
-    <dialog id="bag" aria-labelledby="bag-title">
-      <h1 id="bag-title">Bag</h1>
+    <button id="belt-button" aria-keyshortcuts="I">Belt</button>
+    <dialog id="belt" aria-labelledby="belt-title">
+      <h1 id="belt-title">Belt</h1>
       <h2>Worn</h2>
       <div id="worn"></div>
       <h2>Carried</h2>
       <ol id="slots"></ol>
-      <button id="bag-close">Close</button>
+      <button id="belt-close">Close</button>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
