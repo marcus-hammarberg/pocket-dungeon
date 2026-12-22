@@ -1,9 +1,8 @@
-import { Application, Container, Graphics, Sprite, Text } from 'pixi.js'
+import { Application, Container, Graphics, Sprite } from 'pixi.js'
 import type { Unit, Vec, World } from '../sim/types'
 import { isLit, keysHeld, keysTotal, maxHp } from '../sim/world'
 import type { Art, SpriteArt, SpriteId } from './assets'
 import { HP_BAR, RARITY_COLOR, SHADOW_ALPHA, TILE_H, TILE_W } from './config'
-import { armourText, hudText, weaponText } from './hud'
 import { RANK, cameraScale, depthKey, gridToScreen, screenToGrid } from './iso'
 import decor from '../content/decor.json'
 import { TURN_DIR, pickPieces } from './tiles'
@@ -12,12 +11,6 @@ import { TURN_DIR, pickPieces } from './tiles'
 const FOG_TINT = 0x4a4a5a
 /** The exit stairs while keys are missing. */
 const LOCKED_TINT = 0x9a9a9a
-/** A key the hero doesn't hold yet, in the HUD row. */
-const MISSING_KEY = { tint: 0x333333, alpha: 0.5 }
-/** HUD weapon icon height in screen pixels, left of the weapon line. */
-const WEAPON_ICON_PX = 22
-/** HUD key icon height in screen pixels. */
-const KEY_ICON_PX = 40
 
 /** One creature on screen: shadow, sprite and HP bar, positioned at its feet. */
 interface CreatureView {
@@ -33,7 +26,7 @@ interface CreatureView {
  * Isometric view of the same World. Floors sit in their own layer; everything that stands up
  * goes in one layer sorted back to front (painter's algorithm).
  */
-export function createIsoRenderer(app: Application, seed: number, art: Art, w: World) {
+export function createIsoRenderer(app: Application, seed: number, art: Art, w: World, bottomInset: () => number) {
   const scene = new Container()
   const floors = new Container()
   /** Flat things on the floor (items): above floors, under everything standing. */
@@ -42,24 +35,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
   const floorItems = new Container()
   const standing = new Container({ sortableChildren: true })
   scene.addChild(floors, flat, floorItems, standing)
-  /** Status, weapon and armour lines, top-left; the last two tinted by rarity. */
-  const [hud, weaponHud, armourHud] = [0, 1, 2].map((row) => {
-    const line = new Text({ text: '', style: { fill: 0xffffff, fontSize: 18, fontFamily: 'sans-serif' } })
-    line.position.set(12, 12 + row * 24)
-    return line
-  })
-  /** The wielded weapon's sprite, left of its line; hidden with bare hands. The weapon text starts after it. */
-  const weaponIcon = new Sprite()
-  weaponIcon.position.set(12, 12 + 24 - 1)
-  weaponHud.x = 12 + WEAPON_ICON_PX + 6
-  /** One icon per key, under the text lines: a different key each, dimmed until held. */
-  const keyIcons = Array.from({ length: keysTotal(w) }, (_, i) => {
-    const icon = new Sprite(art.sprites[`key${(i % 3) + 1}` as SpriteId].texture)
-    icon.scale.set(KEY_ICON_PX / icon.texture.height)
-    icon.position.set(12 + i * (icon.width + 6), 12 + 3 * 24)
-    return icon
-  })
-  app.stage.addChild(scene, hud, weaponHud, weaponIcon, armourHud, ...keyIcons)
+  app.stage.addChild(scene)
 
   const { room } = w
   /** The static map, built once per run: every piece with the cell index it takes its fog from. */
@@ -90,12 +66,15 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     return s
   }
 
-  /** Centres the hero. Zoom: see cameraScale. */
+  /**
+   * Centres the hero in the screen above the belt (`bottomInset`: the belt's height in CSS px), so the belt never
+   * covers them. Zoom: see cameraScale.
+   */
   function placeCamera(w: World): void {
     const scale = cameraScale(app.screen.width, app.screen.height)
     scene.scale.set(scale)
     const hero = gridToScreen(w.hero.pos)
-    scene.position.set(app.screen.width / 2 - hero.x * scale, app.screen.height / 2 - hero.y * scale)
+    scene.position.set(app.screen.width / 2 - hero.x * scale, (app.screen.height - bottomInset()) / 2 - hero.y * scale)
   }
 
   /** Explored pieces only: lit ones in full colour, remembered ones dim. Never-seen cells stay black. */
@@ -205,22 +184,6 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     drawMap(w)
     drawFloor(w)
     drawCreatures(w)
-    hud.text = hudText(w, seed)
-    weaponHud.text = weaponText(w)
-    weaponHud.tint = w.hero.weapon ? RARITY_COLOR[w.hero.weapon.rarity].lit : 0xffffff
-    const wielded = w.hero.weapon && sprites[w.hero.weapon.spec.base as SpriteId]
-    weaponIcon.visible = !!wielded
-    if (wielded) {
-      weaponIcon.texture = wielded.texture
-      weaponIcon.scale.set(WEAPON_ICON_PX / wielded.texture.height)
-    }
-    armourHud.text = armourText(w)
-    armourHud.tint = w.hero.armour ? RARITY_COLOR[w.hero.armour.rarity].lit : 0xffffff
-    keyIcons.forEach((icon, i) => {
-      const held = i < keysHeld(w)
-      icon.tint = held ? 0xffffff : MISSING_KEY.tint
-      icon.alpha = held ? 1 : MISSING_KEY.alpha
-    })
   }
 
   function toWorld(screen: Vec): Vec {

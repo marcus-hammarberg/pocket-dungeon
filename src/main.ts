@@ -3,6 +3,7 @@ import dungeon from './content/dungeon.json'
 import items from './content/items.json'
 import units from './content/units.json'
 import { loadArt } from './render/assets'
+import { createBeltHud } from './render/belt-hud'
 import { renderBelt } from './render/belt-screen'
 import { createIsoRenderer } from './render/iso-renderer'
 import testLevel from './content/test-level.json'
@@ -37,7 +38,9 @@ const testing = new URL(location.href).searchParams.get('level') === 'test'
 const room = testing ? parseRoom(testLevel.tiles, testLevel) : generateDungeon(seed, dungeon).room
 if (!testing) rollDrops(room, seed, units.hero, units.monsters, items)
 const world = createWorld(room, units.hero, units.monsters, items)
-const renderer = createIsoRenderer(app, seed, await loadArt(), world)
+// The belt HUD sits over the bottom of the screen; the camera keeps the hero above it.
+const beltHud = createBeltHud(document.querySelector<HTMLElement>('#belt-hud')!, () => toggleBelt())
+const renderer = createIsoRenderer(app, seed, await loadArt(), world, beltHud.height)
 const pending: Command[] = []
 const end = document.querySelector<HTMLDialogElement>('#end')!
 // Escape would close the dialog and leave a frozen game behind it.
@@ -66,7 +69,6 @@ function toggleBelt(): void {
     belt.showModal()
   }
 }
-document.querySelector('#belt-button')!.addEventListener('click', toggleBelt)
 belt.querySelector('#belt-close')!.addEventListener('click', () => belt.close())
 addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() === 'i' && !e.repeat) toggleBelt() // Esc closes it too: the dialog does that itself
@@ -112,5 +114,6 @@ app.ticker.add((ticker) => {
     acc -= TICK_MS
   }
   renderer.draw(world)
+  beltHud.update(world)
   if (world.status !== 'playing' && !end.open) showEnd(world)
 })
