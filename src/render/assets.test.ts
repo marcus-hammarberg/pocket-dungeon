@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import manifest from '../content/assets.json'
 import decor from '../content/decor.json'
 import dungeon from '../content/dungeon.json'
+import items from '../content/items.json'
 import units from '../content/units.json'
 import { filesOf } from './assets'
 
@@ -35,4 +36,8 @@ it('every monster kind that spawns has stats and a sprite', () => {
     expect(Object.keys(units.monsters), kind).toContain(kind)
     expect(Object.keys(manifest.sprites), kind).toContain(kind)
   }
+})
+
+it('every weapon base has a sprite, drawn on the floor', () => {
+  for (const base of Object.keys(items.weapons)) expect(Object.keys(manifest.sprites), base).toContain(base)
 })

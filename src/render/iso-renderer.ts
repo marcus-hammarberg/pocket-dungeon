@@ -14,6 +14,8 @@ const FOG_TINT = 0x4a4a5a
 const LOCKED_TINT = 0x9a9a9a
 /** A key the hero doesn't hold yet, in the HUD row. */
 const MISSING_KEY = { tint: 0x333333, alpha: 0.5 }
+/** HUD weapon icon height in screen pixels, left of the weapon line. */
+const WEAPON_ICON_PX = 22
 /** HUD key icon height in screen pixels. */
 const KEY_ICON_PX = 40
 
@@ -36,14 +38,20 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
   const floors = new Container()
   /** Flat things on the floor (items): above floors, under everything standing. */
   const flat = new Graphics()
+  /** Item sprites lying on the floor, over their rarity glow in `flat`; reused frame to frame. */
+  const floorItems = new Container()
   const standing = new Container({ sortableChildren: true })
-  scene.addChild(floors, flat, standing)
+  scene.addChild(floors, flat, floorItems, standing)
   /** Status, weapon and armour lines, top-left; the last two tinted by rarity. */
   const [hud, weaponHud, armourHud] = [0, 1, 2].map((row) => {
     const line = new Text({ text: '', style: { fill: 0xffffff, fontSize: 18, fontFamily: 'sans-serif' } })
     line.position.set(12, 12 + row * 24)
     return line
   })
+  /** The wielded weapon's sprite, left of its line; hidden with bare hands. The weapon text starts after it. */
+  const weaponIcon = new Sprite()
+  weaponIcon.position.set(12, 12 + 24 - 1)
+  weaponHud.x = 12 + WEAPON_ICON_PX + 6
   /** One icon per key, under the text lines: a different key each, dimmed until held. */
   const keyIcons = Array.from({ length: keysTotal(w) }, (_, i) => {
     const icon = new Sprite(art.sprites[`key${(i % 3) + 1}` as SpriteId].texture)
@@ -51,7 +59,7 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     icon.position.set(12 + i * (icon.width + 6), 12 + 3 * 24)
     return icon
   })
-  app.stage.addChild(scene, hud, weaponHud, armourHud, ...keyIcons)
+  app.stage.addChild(scene, hud, weaponHud, weaponIcon, armourHud, ...keyIcons)
 
   const { room } = w
   /** The static map, built once per run: every piece with the cell index it takes its fog from. */
@@ -105,27 +113,33 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
   }
 
   /**
-   * Items have no art yet: in its rarity's colour, a long sliver (weapon) or an oval (armour). Shown once explored.
+   * A weapon is its sprite (`assets.json`, by base id) on a glow in its rarity's colour. Armour has no art yet: an
+   * oval in that colour. Shown once explored.
    * A key never lies on the floor in play: a chest's key is taken the tick it comes out.
    */
   function drawFloor(w: World): void {
     flat.clear()
+    let used = 0
     for (const it of w.items) {
       if (!w.explored[Math.floor(it.y) * room.width + Math.floor(it.x)]) continue
-      const color = RARITY_COLOR[it.item.rarity][isLit(w, it) ? 'lit' : 'seen']
-      if (it.item.kind === 'armour') {
+      const lit = isLit(w, it)
+      const color = RARITY_COLOR[it.item.rarity][lit ? 'lit' : 'seen']
+      const itemArt = sprites[it.item.spec.base as SpriteId] as SpriteArt | undefined
+      if (itemArt) {
         const c = gridToScreen(it)
-        flat.ellipse(c.x, c.y, TILE_W * 0.16, TILE_H * 0.16).fill(color)
+        flat.ellipse(c.x, c.y, TILE_W * 0.22, TILE_H * 0.22).fill({ color, alpha: 0.5 })
+        const s = (floorItems.children[used++] as Sprite | undefined) ?? floorItems.addChild(new Sprite())
+        s.texture = itemArt.texture
+        place(s, itemArt.anchor, it)
+        s.scale.set((itemArt.height * TILE_W) / itemArt.texture.height)
+        s.tint = lit ? 0xffffff : FOG_TINT
+        s.visible = true
         continue
       }
-      const corners = [
-        { x: it.x - 0.3, y: it.y - 0.3 },
-        { x: it.x + 0.05, y: it.y - 0.05 },
-        { x: it.x + 0.3, y: it.y + 0.3 },
-        { x: it.x - 0.05, y: it.y + 0.05 },
-      ].map(gridToScreen)
-      flat.poly(corners.flatMap((p) => [p.x, p.y])).fill(color)
+      const c = gridToScreen(it)
+      flat.ellipse(c.x, c.y, TILE_W * 0.16, TILE_H * 0.16).fill(color)
     }
+    for (let i = used; i < floorItems.children.length; i++) floorItems.children[i].visible = false
   }
 
   const creatures = new Map<number, CreatureView>()
@@ -194,6 +208,12 @@ export function createIsoRenderer(app: Application, seed: number, art: Art, w: W
     hud.text = hudText(w, seed)
     weaponHud.text = weaponText(w)
     weaponHud.tint = w.hero.weapon ? RARITY_COLOR[w.hero.weapon.rarity].lit : 0xffffff
+    const wielded = w.hero.weapon && sprites[w.hero.weapon.spec.base as SpriteId]
+    weaponIcon.visible = !!wielded
+    if (wielded) {
+      weaponIcon.texture = wielded.texture
+      weaponIcon.scale.set(WEAPON_ICON_PX / wielded.texture.height)
+    }
     armourHud.text = armourText(w)
     armourHud.tint = w.hero.armour ? RARITY_COLOR[w.hero.armour.rarity].lit : 0xffffff
     keyIcons.forEach((icon, i) => {

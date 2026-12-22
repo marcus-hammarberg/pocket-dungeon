@@ -18,6 +18,12 @@ export function filesOf(file: string): string[] {
   return file.includes('{dir}') ? DIRS.map((d) => file.replace('{dir}', d)) : [file]
 }
 
+/** The built URL of a sprite by manifest id, for HTML (the bag screen); undefined if it has none. */
+export function spriteUrl(id: string): string | undefined {
+  const s = (manifest.sprites as Record<string, { file: string } | undefined>)[id]
+  return s && urls[s.file]
+}
+
 export interface TileArt {
   textures: Record<Dir, Texture>
   anchor: [number, number]

@@ -1,13 +1,22 @@
 import type { Command, Item, World } from '../sim/types'
+import { spriteUrl } from './assets'
 import { RARITY_COLOR } from './config'
 import { armourText, itemText, weaponText } from './hud'
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`
 
-/** One line of item text in its rarity colour; dimmed when there is nothing there. */
+/** One line of item text in its rarity colour, after the item's icon if it has one; dimmed when there is nothing there. */
 function line(tag: 'p' | 'span', text: string, item: Item | null): HTMLElement {
   const el = document.createElement(tag)
-  el.textContent = text
+  const url = item && spriteUrl(item.spec.base)
+  if (url) {
+    const icon = document.createElement('img')
+    icon.src = url
+    icon.alt = ''
+    icon.className = 'icon'
+    el.append(icon)
+  }
+  el.append(text)
   if (item) el.style.color = css(RARITY_COLOR[item.rarity].lit)
   else el.className = 'empty'
   return el
