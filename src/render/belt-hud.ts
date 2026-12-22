@@ -1,8 +1,8 @@
 import type { Item, World } from '../sim/types'
-import { keysHeld, keysTotal, maxHp } from '../sim/world'
+import { beltFullHere, keysHeld, keysTotal, maxHp } from '../sim/world'
 import { spriteUrl } from './assets'
 import { RARITY_COLOR } from './config'
-import { beltMessage, beltStage, exitLocked } from './hud'
+import { beltStage, exitLocked } from './hud'
 
 /** The damage drawn over the strap, cumulative: scratches, cracks and popped stitches, a tear, a near split. Shown by CSS from `data-stage`. */
 const DAMAGE_SVG = `<svg class="belt-damage" viewBox="0 0 720 100" preserveAspectRatio="none" aria-hidden="true">
@@ -46,12 +46,11 @@ function pouchContent(item: Item): Node {
  * `height()` is the belt's height in CSS px, kept by a ResizeObserver, for the camera offset.
  */
 export function createBeltHud(root: HTMLElement, onOpen: () => void) {
-  const message = el('div', 'belt-message')
   const strap = el('div', 'belt-strap')
   strap.setAttribute('role', 'button')
   strap.setAttribute('aria-label', 'Open the belt (I)')
   strap.addEventListener('click', onOpen)
-  root.replaceChildren(message, strap)
+  root.replaceChildren(strap)
   strap.dataset.stage = '0'
   let h = 0
   new ResizeObserver(() => (h = strap.offsetHeight)).observe(strap)
@@ -68,7 +67,7 @@ export function createBeltHud(root: HTMLElement, onOpen: () => void) {
       stage = now
       strap.dataset.stage = String(now)
     }
-    const msg = beltMessage(w)
+    const full = beltFullHere(w)
     const locked = exitLocked(w)
     const total = keysTotal(w)
     const held = keysHeld(w)
@@ -78,14 +77,11 @@ export function createBeltHud(root: HTMLElement, onOpen: () => void) {
       hero.belt.map((i) => i && [i.name, i.spec.base, i.rarity]),
       total,
       held,
-      msg,
+      full,
       locked,
     ])
     if (sig === last) return
     last = sig
-
-    message.textContent = msg ?? ''
-    message.classList.toggle('on', msg !== null)
 
     const badge = el('div', 'belt-armour')
     badge.textContent = hero.armour ? `${hero.armour.armour}%` : '0%'
@@ -98,7 +94,7 @@ export function createBeltHud(root: HTMLElement, onOpen: () => void) {
     else sheath.classList.add('empty')
 
     const pouches = hero.belt.map((item) => {
-      const p = el('div', 'belt-pouch')
+      const p = el('div', full ? 'belt-pouch full' : 'belt-pouch')
       if (item) {
         p.style.borderColor = css(RARITY_COLOR[item.rarity].lit)
         p.append(pouchContent(item))

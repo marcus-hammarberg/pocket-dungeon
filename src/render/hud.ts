@@ -1,15 +1,9 @@
 import type { Item, ItemStats, World } from '../sim/types'
-import { atExit, beltFullHere, keysHeld, keysTotal } from '../sim/world'
+import { atExit, keysHeld, keysTotal } from '../sim/world'
 
-/** The player stands on the exit with keys missing: the belt says so and flashes its empty hooks. */
+/** The player stands on the exit with keys missing: the belt flashes its empty hooks (the only sign of it). */
 export function exitLocked(w: World): boolean {
   return w.status === 'playing' && atExit(w) && keysHeld(w) < keysTotal(w)
-}
-
-/** The short message above the belt, or null. */
-export function beltMessage(w: World): string | null {
-  if (exitLocked(w)) return `Exit locked: ${keysHeld(w)}/${keysTotal(w)} keys`
-  return beltFullHere(w) ? 'Belt full' : null
 }
 
 /** The weapon line for the belt screen: name and effective numbers. */

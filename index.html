@@ -17,8 +17,6 @@
       }
       /* The belt HUD. --u is the size of one slot; it follows the screen height so phone and desktop show a similar share. */
       #belt-hud { --u: clamp(44px, 15vh, 80px); position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: min(720px, 100vw); z-index: 5; font-family: sans-serif; user-select: none; -webkit-user-select: none; }
-      .belt-message { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 0.3em 0.9em; border-radius: 999px; background: rgba(20, 12, 6, 0.85); border: 1px solid #c9a54b; color: #f3e2b3; font-size: clamp(12px, 2.6vh, 18px); opacity: 0; transition: opacity 0.15s; pointer-events: none; }
-      .belt-message.on { opacity: 1; }
       .belt-strap { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: space-evenly; gap: calc(var(--u) * 0.12); height: calc(var(--u) * 1.35); padding: 0 calc(var(--u) * 0.3); cursor: pointer; border-radius: calc(var(--u) * 0.2) calc(var(--u) * 0.2) 0 0; background: linear-gradient(#6b4326, #4a2c16 55%, #3a2210); box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.6), inset 0 2px 0 rgba(255, 220, 160, 0.18); }
       .belt-strap::before { content: ''; position: absolute; inset: 5px 6px 0; border: 2px dashed rgba(230, 190, 120, 0.45); border-bottom: none; border-radius: calc(var(--u) * 0.15) calc(var(--u) * 0.15) 0 0; pointer-events: none; }
       .belt-strap > :not(.belt-damage) { position: relative; flex: none; height: var(--u); box-sizing: border-box; }
@@ -41,6 +39,8 @@
       .hook { position: relative; width: 24%; }
       .hook svg { width: 100%; height: 100%; }
       .hook img { position: absolute; left: 50%; top: 35%; width: 200%; transform: translateX(-50%); }
+      .belt-pouch.full { animation: pouch-full 0.4s 4; }
+      @keyframes pouch-full { 50% { border-color: #ff4a3a; box-shadow: 0 0 10px #ff4a3a, inset 0 0 8px #ff4a3a; } }
       .hook.flash { animation: hook-flash 0.35s 4; }
       @keyframes hook-flash { 50% { filter: drop-shadow(0 0 6px #ff4a3a) brightness(2.2); } }
       #belt { text-align: left; min-width: min(28em, 90vw); color: #f3e2b3; border: 3px solid #1b110a; border-radius: 14px; background: linear-gradient(#6b4326, #4a2c16 55%, #3a2210); box-shadow: inset 0 0 0 6px #4a2c16, inset 0 0 0 8px rgba(230, 190, 120, 0.45), 0 8px 30px rgba(0, 0, 0, 0.7); }
