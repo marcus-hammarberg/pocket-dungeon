@@ -113,6 +113,7 @@ export function createBeltHud(root: HTMLElement, onOpen: () => void) {
     }
     ring.append(hooks)
 
+    root.style.setProperty('--slots', String(pouches.length))
     strap.replaceChildren(damage, badge, sheath, ...pouches, ring)
   }
 
