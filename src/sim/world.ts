@@ -12,8 +12,6 @@ const CLICK_SLOP = 0.2
 const REPATH_TICKS = 15
 /** A monster gives up if the walk to the hero is longer than this many times its aggro range. */
 const CHASE_LIMIT = 2
-/** Slots in the hero's belt. */
-export const BELT_SIZE = 8
 /** Armour never takes more than this percent off a hit, so the hero always takes real damage. */
 export const ARMOUR_CAP = 60
 
@@ -39,7 +37,7 @@ export function createWorld(
       repathIn: 0,
       weapon: null,
       armour: null,
-      belt: kind === 'hero' ? Array<Item | null>(BELT_SIZE).fill(null) : [],
+      belt: kind === 'hero' ? Array<Item | null>(stats.beltSlots ?? 0).fill(null) : [],
       ...(drop && { drop }),
     }
   }

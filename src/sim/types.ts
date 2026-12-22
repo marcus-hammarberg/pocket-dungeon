@@ -152,6 +152,8 @@ export interface UnitStats {
   aggroRange?: number
   /** Hero only: torch radius in tiles. */
   lightRadius?: number
+  /** Hero only: how many slots the belt has. */
+  beltSlots?: number
   /** HP regained per second. */
   regen?: number
   /** Monsters only: chance in [0, 1] to carry a drop. */
@@ -178,7 +180,7 @@ export interface Unit {
   weapon: WeaponItem | null
   /** Hero only: the worn armour, or null. */
   armour: ArmourItem | null
-  /** Hero only: BELT_SIZE slots, null where empty. Empty for monsters. */
+  /** Hero only: `beltSlots` slots, null where empty. Empty for monsters. */
   belt: (Item | null)[]
 }
 

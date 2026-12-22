@@ -23,6 +23,11 @@ it('gives each monster the stats of its kind and rejects an unknown kind', () =>
   expect(() => createWorld(room, HERO, { grunt: GRUNT })).toThrow(/bat/)
 })
 
+
+it('sizes the hero belt from beltSlots', () => {
+  const w = createWorld(parseRoom(['###', '#H#', '###']), { ...HERO, beltSlots: 3 }, {})
+  expect(w.hero.belt).toEqual([null, null, null])
+})
 describe('hero movement', () => {
   it('walks to a clicked floor point and goes idle', () => {
     const w = createWorld(OPEN, HERO, { grunt: GRUNT })
