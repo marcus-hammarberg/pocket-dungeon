@@ -1,6 +1,7 @@
 import type { Command, Item, World } from '../sim/types'
 import { spriteUrl } from './assets'
 import { RARITY_COLOR } from './config'
+import { maxHp } from '../sim/world'
 import { armourText, itemText, weaponText } from './hud'
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`
@@ -29,6 +30,7 @@ function line(tag: 'p' | 'span', text: string, item: Item | null): HTMLElement {
 export function renderBelt(dialog: HTMLElement, w: World, send: (c: Command) => void): void {
   const { hero } = w
   dialog.querySelector('#worn')!.replaceChildren(line('p', weaponText(w), hero.weapon), line('p', armourText(w), hero.armour))
+  dialog.querySelector('#hp')!.textContent = `HP ${Math.ceil(Math.max(0, hero.hp))} / ${maxHp(hero)}`
   dialog.querySelector('#slots')!.replaceChildren(
     ...hero.belt.map((item, slot) => {
       const li = document.createElement('li')

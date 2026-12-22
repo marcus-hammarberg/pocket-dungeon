@@ -43,14 +43,17 @@
       .hook img { position: absolute; left: 50%; top: 35%; width: 200%; transform: translateX(-50%); }
       .hook.flash { animation: hook-flash 0.35s 4; }
       @keyframes hook-flash { 50% { filter: drop-shadow(0 0 6px #ff4a3a) brightness(2.2); } }
-      #belt { text-align: left; min-width: min(28em, 90vw); }
+      #belt { text-align: left; min-width: min(28em, 90vw); color: #f3e2b3; border: 3px solid #1b110a; border-radius: 14px; background: linear-gradient(#6b4326, #4a2c16 55%, #3a2210); box-shadow: inset 0 0 0 6px #4a2c16, inset 0 0 0 8px rgba(230, 190, 120, 0.45), 0 8px 30px rgba(0, 0, 0, 0.7); }
+      #belt h2 { color: #d9b878; }
+      #belt button { background: #2b1a0e; color: #f3e2b3; border: 2px solid #c9a54b; border-radius: 8px; }
+      #belt .empty { color: #a08560; }
+      #belt #hp { margin: 0.25em 0 0; font-weight: bold; }
       #belt ol { padding-left: 1.5em; }
       #belt li { display: flex; align-items: center; gap: 0.25em; min-height: 2.6em; }
       #belt li span { flex: 1; }
       #belt li button { margin: 0; padding: 0.4em 0.8em; }
-      #belt .empty { color: #777; }
       #belt .icon { height: 2em; vertical-align: middle; margin-right: 0.4em; }
-      #belt h2 { font-size: 1rem; color: #aaa; margin: 1em 0 0.25em; }
+      #belt h2 { font-size: 1rem; margin: 1em 0 0.25em; }
     </style>
   </head>
   <body>
@@ -66,6 +69,7 @@
       <h1 id="belt-title">Belt</h1>
       <h2>Worn</h2>
       <div id="worn"></div>
+      <p id="hp"></p>
       <h2>Carried</h2>
       <ol id="slots"></ol>
       <button id="belt-close">Close</button>
