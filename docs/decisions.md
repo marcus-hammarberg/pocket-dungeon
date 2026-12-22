@@ -146,12 +146,9 @@ Things in the game that still draw as placeholders. Each gets a manifest id in `
 | Asset | Placeholder now | Needed for |
 | --- | --- | --- |
 | Armour on the floor | Oval drawn in code (`iso-renderer.ts`, `drawFloor`), tinted by rarity; the same for every armour | Milestone 4c |
-| Armour icons: padded vest, leather coat, chain shirt | The name as text, in the HUD and the bag screen | Milestone 4c (inventory) |
-| Bag screen: panel, bag button (touch), bag cells, weapon and armour slot frames | Plain HTML `<dialog>` and buttons (`index.html`, `bag-screen.ts`) | Milestone 5 (feel) |
-| Empty-slot silhouettes (a weapon outline, an armour outline) | Dimmed text: "Empty", "Bare hands", "No armour" | Milestone 4c |
-| Rarity frame or glow behind an icon (Plain, Fine, Rare) | The item name in its rarity colour (`RARITY_COLOR`, now in `config.ts`) | Milestone 4c |
+| Armour icons: padded vest, leather coat, chain shirt | The name as text, in the belt pouches and the belt screen | Milestone 4c (inventory) |
 | Hero wearing armour | The painted hero sprite never changes; armour does not show on the hero | Not planned; one sprite per armour would be a lot of art |
-| HUD | Plain text lines (`hud.ts`): seed, HP and keys; the weapon, tinted by rarity; from 4c also the armour and a "Bag full" message. Wants HP and armour bars, small weapon and armour icons, a styled message | Milestone 5 (feel) |
+| Belt pieces drawn in code: strap, damage overlays (4 stages), pouches, weapon sheath, key ring and hooks, armour shield badge, and the belt screen's leather panel (rarity shown as a tinted pouch rim) | CSS and inline SVG (`index.html`, `belt-hud.ts`); art prompts in `docs/belt-art-prompts.md`. Planned manifest ids: `belt-strap`, `belt-damage-1..4`, `belt-pouch`, `belt-sheath`, `belt-keyring`, `belt-armour` | Milestone 5a (only if the placeholders prove the idea) |
 | Rarity look (Plain, Fine, Rare) | Colour constants in code (`config.ts`, `RARITY_COLOR`): steel, green, violet | Milestone 5 (feel) |
 | Win and lose screen | Plain HTML `<dialog>` in `index.html` | Milestone 5 (feel) |
 | Item flying out of an opened chest | None: the key or item just appears on the hero (`world.ts`, the `open` order) | Milestone 5 (feel) |

@@ -94,9 +94,22 @@ describe('the shipped test level (?level=test)', () => {
 
   it('has a Padded vest on the floor and a slime that drops a Leather coat of the Bear', () => {
     const names = (specs: ItemSpec[]) => specs.map((s) => makeItem(s, items).name)
-    expect(names(room.items.map((i) => i.item))).toEqual(['Dagger', 'Padded vest'])
+    expect(names(room.items.map((i) => i.item))).toEqual(['Dagger', 'Leather coat', 'Dagger', 'Padded vest'])
     expect(names(room.monsterSpawns.flatMap((m) => m.drop ?? []))).toContain('Leather coat of the Bear')
     expect(room.monsterSpawns.filter((m) => m.drop)).toHaveLength(3)
+  })
+
+  it('fills the 3 pouches near the start, then a fourth pickup stays on the floor', () => {
+    const w = createWorld({ ...room, monsterSpawns: [] }, units.hero, {}, items)
+    for (const it of room.items) run(w, 600, [{ type: 'move', to: it }])
+    expect(w.hero.belt.filter(Boolean)).toHaveLength(2) // the spare dagger and the armour that was not worn
+    run(w, 600, [{ type: 'open', chestId: w.chests.findIndex((c) => c.contents !== 'key') }])
+    expect(w.hero.belt.every(Boolean)).toBe(true)
+    // one more, lying under the hero, is not picked up
+    const here = { x: Math.floor(w.hero.pos.x) + 0.5, y: Math.floor(w.hero.pos.y) + 0.5 }
+    w.items.push({ ...here, item: makeItem({ base: 'dagger' }, items) })
+    run(w, 10, [])
+    expect(w.items).toHaveLength(1)
   })
 
   it('has a loot chest near the start holding a Fine chain shirt, in the same room as a key chest', () => {
