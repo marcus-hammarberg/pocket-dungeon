@@ -41,5 +41,18 @@
     "key1": { "file": "sprites/key-1-256.png", "anchor": [0, 0], "height": 0.3, "faces": "right" },
     "key2": { "file": "sprites/key-2-256.png", "anchor": [0, 0], "height": 0.3, "faces": "right" },
     "key3": { "file": "sprites/key-3-256.png", "anchor": [0, 0], "height": 0.3, "faces": "right" }
+  },
+  "ui": {
+    "belt-strap-left": { "file": "sprites/belt/strap-left.png" },
+    "belt-strap-middle": { "file": "sprites/belt/strap-middle.png" },
+    "belt-strap-right": { "file": "sprites/belt/strap-right.png" },
+    "belt-strap-middle-1": { "file": "sprites/belt/strap-middle-1.png" },
+    "belt-strap-middle-2": { "file": "sprites/belt/strap-middle-2.png" },
+    "belt-strap-middle-3": { "file": "sprites/belt/strap-middle-3.png" },
+    "belt-strap-middle-4": { "file": "sprites/belt/strap-middle-4.png" },
+    "belt-pouch": { "file": "sprites/belt/pouch.png" },
+    "belt-sheath": { "file": "sprites/belt/sheath.png" },
+    "belt-keyring": { "file": "sprites/belt/keyring.png" },
+    "belt-armour": { "file": "sprites/belt/armour.png" }
   }
 }

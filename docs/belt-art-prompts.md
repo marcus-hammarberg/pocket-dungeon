@@ -44,4 +44,4 @@ Generate the belt HUD pieces with Gemini (image generation). Each piece lands un
 
 ## When they're in
 
-The code uses three strap pieces plus a swapped middle per break stage, instead of the overlays first planned (`belt-damage-1..4`). Claude updates the manifest ids and the Missing assets row when the files land.
+The art landed on Dec 23, 2026 as `assets/sprites/belt/*.png` (trimmed, transparent). The code uses three strap pieces plus one swapped middle for the current break stage, instead of the overlays first planned (`belt-damage-1..4`). Manifest ids are in the `ui` section of `assets.json` (`belt-strap-left`, `belt-strap-middle`, `belt-strap-right`, `belt-strap-middle-1..4`, `belt-pouch`, `belt-sheath`, `belt-keyring`, `belt-armour`).

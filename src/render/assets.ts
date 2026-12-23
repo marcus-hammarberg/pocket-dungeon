@@ -24,6 +24,12 @@ export function spriteUrl(id: string): string | undefined {
   return s && urls[s.file]
 }
 
+/** The built URL of an HTML UI image by manifest id (`ui` section: the belt); undefined if unknown. */
+export function uiUrl(id: string): string | undefined {
+  const u = (manifest.ui as Record<string, { file: string } | undefined>)[id]
+  return u && urls[u.file]
+}
+
 export interface TileArt {
   textures: Record<Dir, Texture>
   anchor: [number, number]

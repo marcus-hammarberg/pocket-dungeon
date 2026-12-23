@@ -11,7 +11,7 @@ const onDisk = new Set(
 )
 
 it('every file the asset manifest names exists, tiles in all 4 rotations', () => {
-  const entries = [...Object.values(manifest.tiles), ...Object.values(manifest.sprites)]
+  const entries = [...Object.values(manifest.tiles), ...Object.values(manifest.sprites), ...Object.values(manifest.ui)]
   for (const { file } of entries) {
     for (const f of filesOf(file)) expect(onDisk.has(f), f).toBe(true)
   }

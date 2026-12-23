@@ -148,7 +148,6 @@ Things in the game that still draw as placeholders. Each gets a manifest id in `
 | Armour on the floor | Oval drawn in code (`iso-renderer.ts`, `drawFloor`), tinted by rarity; the same for every armour | Milestone 4c |
 | Armour icons: padded vest, leather coat, chain shirt | The name as text, in the belt pouches and the belt screen | Milestone 4c (inventory) |
 | Hero wearing armour | The painted hero sprite never changes; armour does not show on the hero | Not planned; one sprite per armour would be a lot of art |
-| Belt pieces drawn in code: strap, damage overlays (4 stages), pouches, weapon sheath, key ring and hooks, armour shield badge, and the belt screen's leather panel (rarity shown as a tinted pouch rim) | CSS and inline SVG (`index.html`, `belt-hud.ts`); art prompts in `docs/belt-art-prompts.md`. Planned manifest ids: `belt-strap`, `belt-damage-1..4`, `belt-pouch`, `belt-sheath`, `belt-keyring`, `belt-armour` | Milestone 5a (only if the placeholders prove the idea) |
 | Rarity look (Plain, Fine, Rare) | Colour constants in code (`config.ts`, `RARITY_COLOR`): steel, green, violet | Milestone 5 (feel) |
 | Win and lose screen | Plain HTML `<dialog>` in `index.html` | Milestone 5 (feel) |
 | Item flying out of an opened chest | None: the key or item just appears on the hero (`world.ts`, the `open` order) | Milestone 5 (feel) |
@@ -216,7 +215,7 @@ Smart pickup does not change, except that the belt takes the leftovers: a better
 
 - `bag` is renamed `belt` everywhere (code, `<dialog>`, docs, tests) in one commit that changes no behaviour.
 - With 3 slots a full belt happens often (the pouches flash red); the answer is to drop from the belt screen, not a swap prompt.
-- Placeholders are drawn in code (CSS strap and frames, SVG cracks and key ring). The painted pieces, if the idea holds, get manifest ids: `belt-strap` (one 9-slice image that stretches to any slot count), `belt-damage-1..4` (overlays, not 5 full straps), `belt-pouch`, `belt-sheath`, `belt-keyring`, `belt-armour`. They must match the painted hero and weapon sprites.
+- The painted pieces landed (Dec 23, 2026) under the `ui` section of `assets.json`: `belt-strap-left`, `belt-strap-middle`, `belt-strap-right`, `belt-strap-middle-1..4`, `belt-pouch`, `belt-sheath`, `belt-keyring`, `belt-armour`. Damage is a swapped middle piece (one cropped damaged middle in a reserved stretch of strap between sheath and pouches), not overlays. Rarity is a glow around the pouch or sheath, since the frame border is gone.
 - `?level=test` gets one more floor item near the start so the belt fills within 30 seconds.
 
 ## Risks and open questions
