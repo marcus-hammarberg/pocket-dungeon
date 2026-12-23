@@ -45,7 +45,12 @@ export function createBeltHud(root: HTMLElement, onOpen: () => void) {
   const gap = el('div', 'belt-gap')
   for (const [prop, id] of [['left', 'strap-left'], ['mid', 'strap-middle'], ['right', 'strap-right'], ['pouch', 'pouch'], ['sheath', 'sheath'], ['keyring', 'keyring'], ['armour', 'armour']])
     root.style.setProperty(`--belt-${prop}`, `url(${uiUrl(`belt-${id}`)})`)
-  const setGap = (n: number) => root.style.setProperty('--belt-gap', `url(${uiUrl(n ? `belt-strap-middle-${n}` : 'belt-strap-middle')})`)
+  const gapUrls = [0, 1, 2, 3, 4].map((n) => uiUrl(n ? `belt-strap-middle-${n}` : 'belt-strap-middle'))
+  // Load and decode every stage up front (kept referenced so the browser holds on to them): otherwise the gap is
+  // empty for a moment the first time each stage shows.
+  const preloaded = gapUrls.map((url) => Object.assign(new Image(), { src: url }))
+  preloaded.forEach((img) => img.decode().catch(() => {}))
+  const setGap = (n: number) => root.style.setProperty('--belt-gap', `url(${gapUrls[n]})`)
   setGap(0)
   let last = ''
   let stage = 0
